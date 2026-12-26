@@ -1,0 +1,5 @@
+#!/bin/sh
+/bin/mount -t devtmpfs dev /dev
+/bin/mount -t proc proc /proc
+/bin/mount -t sysfs sys /sys
+exec /sbin/init

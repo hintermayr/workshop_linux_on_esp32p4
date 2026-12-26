@@ -1,0 +1,303 @@
+/dts-v1/;
+
+/*
+ * ESP32-P4 native NoMMU-Linux boot device tree (first-sign-of-life build).
+ *
+ * RAM  : the ESP-IDF boot-shim reserves a 2 MiB-aligned PSRAM region at
+ *        0x48200000; the kernel is relinked (CONFIG_PAGE_OFFSET) to match.
+ * CONS : earlycon over the built-in USB-Serial-JTAG (the only console wired to
+ *        the host /dev/ttyACM0), via the esp32usj earlycon added to
+ *        drivers/tty/serial/esp32_uart_early.c.
+ *
+ * Still missing for a full boot (expected to hang at time/irq init): the
+ * SYSTIMER clocksource and the interrupt-matrix irqchip. earlycon output,
+ * however, is emitted in setup_arch() long before either is needed.
+ */
+
+/ {
+	#address-cells = <1>;
+	#size-cells = <1>;
+	compatible = "waveshare,esp32p4-devkit", "espressif,esp32p4";
+	model = "Waveshare ESP32-P4 Module DevKit";
+
+	aliases {
+		serial0 = &uart0;
+	};
+
+	chosen {
+		/* earlycon on USB-Serial-JTAG (EP1 FIFO @ 0x500d2000); keep it as the
+		 * console since no real tty driver exists yet. */
+		bootargs = "earlycon=esp32usj,mmio32,0x500d2000 keep_bootcon console=ttyUSJ0 ignore_loglevel";
+	};
+
+	cpus {
+		#address-cells = <1>;
+		#size-cells = <0>;
+		/*
+		 * This feeds riscv_timebase / lpj / udelay scaling. get_cycles()
+		 * reads the CPU cycle CSR (see asm/timex.h; no CLINT on this SoC),
+		 * which ticks at the 360 MHz CPU clock, so the timebase must match
+		 * it for udelay() to be accurate. The SYSTIMER clocksource/clockevent
+		 * keep their own 16 MHz timebase independently.
+		 */
+		timebase-frequency = <360000000>; /* CPU clock; matches cycle-CSR get_cycles */
+
+		cpu0: cpu@0 {
+			device_type = "cpu";
+			reg = <0>;
+			compatible = "espressif,hp-core", "riscv";
+			riscv,isa = "rv32imafc";
+			mmu-type = "riscv,none";
+			/*
+			 * No Zicbom on this core; the esp32p4 non-coherent DMA
+			 * path drives the Espressif cache controller instead.
+			 * Publishing the L1 line size here only keeps the generic
+			 * "non-coherent without a block size" warning quiet and
+			 * the DMA min-alignment sane.
+			 */
+			riscv,cbom-block-size = <64>;
+			status = "okay";
+
+			cpu0_intc: interrupt-controller {
+				#interrupt-cells = <2>;
+				/*
+				 * The P4 HP core uses a CLIC, not the classic
+				 * mie/mip local controller, so this is our
+				 * esp32p4-clic irqchip rather than riscv,cpu-intc.
+				 */
+				compatible = "esp,esp32p4-clic";
+				interrupt-controller;
+			};
+		};
+	};
+
+	/* 26 MiB of PSRAM granted to Linux, starting at the shim's region base. */
+	memory@48200000 {
+		device_type = "memory";
+		reg = <0x48200000 0x01a00000>;	/* 26 MiB granted by the shim */
+	};
+
+	/*
+	 * XIP step-2b proof: the shim esp_partition_mmap()s the 'kernel' flash
+	 * partition into the CPU flash window and keeps it mapped; this node makes
+	 * Linux's MTD physmap-of + MTD_ROM driver expose that window read-only as
+	 * /dev/mtd0, which a romfs is mounted XIP from. The reg address 0x4f1f0000
+	 * is a PLACEHOLDER the shim searches for and overwrites in place with the
+	 * actual per-boot mmap vaddr of the "rootfs" partition (same mechanism as
+	 * the dma-pool below), so a drifting window address needs no DTS change.
+	 * mtd-rom supports point(), the prerequisite for romfs XIP.
+	 */
+	xipflash: flash@4f1f0000 {
+		compatible = "mtd-rom";
+		reg = <0x4f1f0000 0x00010000>;	/* placeholder addr, 64 KiB window */
+		bank-width = <4>;
+		#address-cells = <1>;
+		#size-cells = <1>;
+	};
+
+	/*
+	 * dma_alloc_coherent() global pool. PSRAM is cached and non-coherent
+	 * with the peripheral DMA masters, so coherent descriptor rings must
+	 * live in UNCACHED internal SRAM instead. The boot shim allocates a
+	 * DMA-capable internal-SRAM block and patches the real base into the
+	 * reg below (the 0x5fff0000 value is only a placeholder it searches
+	 * for); the size must match the shim's pool size so it allocates a
+	 * block of exactly this size. 256 KiB: the coherent allocator places
+	 * the 128 KiB (64 x 2 KiB) TX bounce block on a 128 KiB-aligned
+	 * boundary, so it needs a full 256 KiB pool to sit above the small
+	 * descriptor rings.
+	 */
+	reserved-memory {
+		#address-cells = <1>;
+		#size-cells = <1>;
+		ranges;
+
+		/* Coherent descriptor rings. base patched by shim. */
+		dma_pool: dma-pool@5fff0000 {
+			compatible = "shared-dma-pool";
+			no-map;
+			linux,dma-default;
+			reg = <0x5fff0000 0x00040000>;	/* 256 KiB */
+		};
+	};
+
+	/*
+	 * Fixed clock feeding the SDMMC (DW-MSHC) CIU/BIU. The boot shim programs
+	 * the ESP32-P4 SDMMC clock (PLL_F160M via the ESP pre-divider) to this
+	 * rate and sets the card clock; dw_mmc then uses its own CLKDIV against
+	 * this value. If SD init times out, this must be corrected to the real
+	 * CIU input the shim left behind.
+	 */
+	sdmmc_ciu_clk: sdmmc-ciu-clk {
+		compatible = "fixed-clock";
+		#clock-cells = <0>;
+		clock-frequency = <20000000>;
+	};
+
+	/* UART0 source clock as the ROM left it (XTAL 40 MHz); the driver does
+	 * not reprogram the baud rate on the P4 anyway (see esp32_uart.c). */
+	uart0_clk: uart0-clk {
+		compatible = "fixed-clock";
+		#clock-cells = <0>;
+		clock-frequency = <40000000>;
+	};
+
+	soc {
+		#address-cells = <1>;
+		#size-cells = <1>;
+		compatible = "simple-bus";
+		ranges;
+
+		/*
+		 * SYSTIMER: free-running clocksource (no CLINT on this SoC) AND
+		 * the periodic/oneshot clock_event. TARGET0's alarm interrupt is
+		 * routed by the driver through the interrupt matrix (source 53) to
+		 * CLIC id 20, level-triggered.
+		 */
+		systimer@500e2000 {
+			compatible = "esp,esp32p4-systimer";
+			reg = <0x500e2000 0x100>;
+			interrupt-parent = <&cpu0_intc>;
+			interrupts = <20 4>;	/* CLIC id 20, IRQ_TYPE_LEVEL_HIGH
+						 * (handle_level_irq masks during the
+						 * handler, so the de-assert latency
+						 * cannot cause a storm) */
+		};
+
+		/*
+		 * USB-Serial-JTAG console/tty. Its "out packet received" interrupt
+		 * is routed by the driver via the matrix (source 22) to CLIC id 21.
+		 */
+		/*
+		 * UART0 (GPIO37 TX / GPIO38 RX -> on-board CH343 USB bridge):
+		 * login console. Interrupt matrix source 31 -> CLIC id 26 (the
+		 * driver programs the matrix).
+		 */
+		uart0: serial@500ca000 {
+			compatible = "esp,esp32p4-uart";
+			reg = <0x500ca000 0x100>;
+			interrupt-parent = <&cpu0_intc>;
+			interrupts = <26 4>;
+			clocks = <&uart0_clk>;
+		};
+
+		serial@500d2000 {
+			compatible = "esp,esp32p4-usj-serial";
+			reg = <0x500d2000 0x20>;
+			interrupt-parent = <&cpu0_intc>;
+			interrupts = <21 4>;	/* CLIC id 21, IRQ_TYPE_LEVEL_HIGH */
+		};
+
+		/*
+		 * EMAC: Synopsys DesignWare GMAC 3.x at 0x50098000 (MAC regs
+		 * +0x0000, DMA regs +0x1000). The esp32p4-dwmac glue routes the
+		 * EMAC interrupt matrix source (85) to CLIC id 22, then hands off
+		 * to the generic stmmac. The boot shim has already enabled the
+		 * EMAC/RMII/CSR clocks, routed the RMII pins and released the PHY
+		 * reset, so Linux only does the DMA reset + MAC config + MDIO/PHY.
+		 * Board: IP101 PHY at address 1, RMII with an external 50 MHz
+		 * reference clock fed into the SoC (GPIO50).
+		 */
+		ethernet@50098000 {
+			compatible = "esp,esp32p4-dwmac";
+			reg = <0x50098000 0x2000>;
+			interrupt-parent = <&cpu0_intc>;
+			interrupts = <22 4>;	/* CLIC id 22, IRQ_TYPE_LEVEL_HIGH */
+			interrupt-names = "macirq";
+			phy-mode = "rmii";
+			snps,pbl = <1>;
+			snps,no-pbl-x8;
+			/* Minimal DMA burst: this EMAC's bus master hangs mid-burst
+			 * on long frame-data reads (TS stuck at 3). pbl=1 + no 8x
+			 * multiplier forces single-beat transfers to test/avoid it. */
+			/*
+			 * RISC-V defaults devices to cache-coherent
+			 * (ARCH_DMA_DEFAULT_COHERENT), but this SoC's EMAC DMA is
+			 * NOT coherent with the CPU caches. Mark it so coherent
+			 * descriptor rings are served from the uncached internal-SRAM
+			 * dma-pool and streaming buffers get cache maintenance.
+			 */
+			dma-noncoherent;
+
+			/* Known-good .92 config: PHY polled via MDIO (genphy),
+			 * carrier follows real link. Reverted from fixed-link,
+			 * which produced intermittent TX egress. */
+			phy-handle = <&ethphy>;
+
+			mdio {
+				compatible = "snps,dwmac-mdio";
+				#address-cells = <1>;
+				#size-cells = <0>;
+
+				ethphy: ethernet-phy@1 {
+					reg = <1>;
+				};
+			};
+		};
+
+		/*
+		 * SDMMC: Synopsys DesignWare Mobile Storage Host at 0x50083000,
+		 * driven by the generic dw_mmc (snps,dw-mshc). The boot shim has
+		 * enabled the SDMMC peripheral clock, routed the 6 SD pins through
+		 * the GPIO matrix, powered the card (GPIO45 low), set the card
+		 * clock and routed interrupt-matrix source 23 to CLIC id 24.
+		 * microSD, 4-bit, no card-detect wired (broken-cd). The IDMAC is
+		 * non-coherent like the EMAC, so coherent descriptors come from the
+		 * uncached internal-SRAM dma-pool and streaming buffers get cache
+		 * maintenance (dma-noncoherent).
+		 */
+		mmc@50083000 {
+			compatible = "esp,esp32p4-dwmmc", "snps,dw-mshc";
+			reg = <0x50083000 0x1000>;
+			interrupt-parent = <&cpu0_intc>;
+			interrupts = <24 4>;	/* CLIC id 24, IRQ_TYPE_LEVEL_HIGH */
+			#address-cells = <1>;
+			#size-cells = <0>;
+			clocks = <&sdmmc_ciu_clk>, <&sdmmc_ciu_clk>;
+			clock-names = "biu", "ciu";
+			bus-width = <4>;
+			cap-sd-highspeed;
+			cap-sdio-irq;
+			non-removable;		/* C6 (SDIO) is soldered, always present */
+			broken-cd;
+			max-frequency = <20000000>;
+			dma-noncoherent;
+		};
+
+		/*
+		 * USB 2.0 High-Speed OTG: Synopsys DWC_HS at 0x50000000, driven by
+		 * the generic dwc2 driver (snps,dwc2). The boot shim has enabled the
+		 * controller bus clock, brought up the internal UTMI PHY and put the
+		 * OTG core in HOST mode (usb_new_phy), and routed interrupt-matrix
+		 * source ETS_USB_OTG_INTR_SOURCE to CLIC id 25. The 4 USB-A ports are
+		 * behind an on-board CH334 hub with board-supplied VBUS. The core's
+		 * DMA master is non-coherent with the CPU caches like the EMAC/SDMMC,
+		 * so streaming buffers get cache maintenance and coherent allocations
+		 * come from the uncached internal-SRAM dma-pool (dma-noncoherent).
+		 */
+		usb@50000000 {
+			compatible = "espressif,esp32p4-usb", "snps,dwc2";
+			reg = <0x50000000 0x40000>;
+			interrupt-parent = <&cpu0_intc>;
+			interrupts = <25 4>;	/* CLIC id 25, IRQ_TYPE_LEVEL_HIGH */
+			dr_mode = "host";
+			dma-noncoherent;
+		};
+
+		/*
+		 * MIPI-DSI (JD9165 1024x600) stage-1 bring-up. The driver uses
+		 * fixed physical addresses (host 0x500A0000, clkrst 0x500E6000,
+		 * pmu 0x50115000, gpio 0x500E0000, iomux 0x500E1000) so no reg is
+		 * required here; the node only triggers platform-driver binding.
+		 */
+		dsi@500a0000 {
+			compatible = "esp,esp32p4-dsi";
+			reg = <0x500a0000 0x1000>;
+		};
+
+		touchscreen@500e0000 {
+			compatible = "esp,esp32p4-gt911";
+			reg = <0x500e0000 0x800>;
+		};
+	};
+};

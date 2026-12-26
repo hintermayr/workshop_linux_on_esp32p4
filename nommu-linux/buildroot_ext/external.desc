@@ -1,0 +1,2 @@
+name: ESP32P4_NOMMU
+desc: NoMMU-Linux (uClinux) Gerüst für das Waveshare ESP32-P4 Module DevKit

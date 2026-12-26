@@ -1,0 +1,46 @@
+#!/bin/sh
+# Minimal udhcpc lease script for the ESP32-P4 NoMMU-Linux port.
+#
+# The stock Buildroot default.script forks heavily on every bound/renew
+# (ifconfig x2, mktemp, grep, cat, rm, avahi probes, and a
+# `route -n | while read … route del …` loop). On this NoMMU target each
+# forked flat process needs a 512 KiB (order-7) contiguous block and there is
+# NO page compaction, so that fork storm fragments memory to death and every
+# later exec fails with "binfmt_flat: Unable to allocate RAM … errno -12".
+#
+# This version does only the essentials with the fewest possible, strictly
+# sequential forks (ifconfig, at most two `route`, no pipes/subshell tools), so
+# peak concurrency is just udhcpc + sh + one child = three order-7 blocks,
+# which fits even once memory is a little fragmented. resolv.conf is written
+# with the shell's own echo/redirect (no fork).
+
+interface=${interface:-eth0}
+
+case "$1" in
+	deconfig)
+		/sbin/ifconfig "$interface" 0.0.0.0
+		;;
+
+	renew|bound)
+		# Lease marker to the kernel log (builtin echo+redirect, no fork):
+		# streams reliably in the boot console even when post-login burst
+		# output is dropped — this is how we confirm a real DHCP lease.
+		echo "P4LEASE i=$interface ip=$ip gw=${router%% *}" > /dev/kmsg 2>/dev/null
+		/sbin/ifconfig "$interface" "$ip" netmask "${subnet:-255.255.255.0}" \
+			${broadcast:+broadcast "$broadcast"}
+
+		if [ -n "$router" ]; then
+			# first router only; drop any stale default, then add
+			/sbin/route del default dev "$interface" 2>/dev/null
+			/sbin/route add default gw "${router%% *}" dev "$interface"
+		fi
+
+		# resolv.conf via builtin redirect only (no external tools)
+		: > /etc/resolv.conf
+		[ -n "$domain" ] && echo "search $domain" >> /etc/resolv.conf
+		for d in $dns; do
+			echo "nameserver $d" >> /etc/resolv.conf
+		done
+		;;
+esac
+exit 0

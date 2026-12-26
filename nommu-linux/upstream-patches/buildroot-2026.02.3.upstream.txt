@@ -1,0 +1,6 @@
+origin: https://github.com/buildroot/buildroot.git
+commit: 679b9ead7620bbf193620d1ebf56f53c1764d37a
+describe: 2026.02.3
+untracked (separat kopiert, s. gleichnamiger Ordner):
+  package/busybox/busybox-minimal.config.bak-preapplets
+  package/busybox/busybox-minimal.config.orig_big

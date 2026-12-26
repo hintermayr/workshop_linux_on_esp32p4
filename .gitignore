@@ -1,0 +1,26 @@
+# Build-Ausgaben und Binaries bleiben draußen; das Repo enthält nur Quellen,
+# Konfigurationen, Patches, Mitschnitte und die fertigen Buch-PDFs.
+build/
+managed_components/
+__pycache__/
+*.o
+*.a
+*.bflt
+*.bin
+*.cpio
+*.romfs
+*.dtb
+*.gdb
+*.bak*
+*.orig
+*.rej
+sdkconfig.old
+# LaTeX-Zwischendateien
+*.aux
+*.toc
+*.out
+*.fls
+*.fdb_latexmk
+# lokal
+.export-secrets
+.vscode/

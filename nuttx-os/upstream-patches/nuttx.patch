@@ -1,0 +1,107 @@
+diff --git a/boards/risc-v/esp32p4/esp32p4-pico-wifi-wareshare/src/CMakeLists.txt b/boards/risc-v/esp32p4/esp32p4-pico-wifi-wareshare/src/CMakeLists.txt
+index 6d8acca9..2471f3c3 100644
+--- a/boards/risc-v/esp32p4/esp32p4-pico-wifi-wareshare/src/CMakeLists.txt
++++ b/boards/risc-v/esp32p4/esp32p4-pico-wifi-wareshare/src/CMakeLists.txt
+@@ -36,6 +36,10 @@ if(CONFIG_ARCH_BUTTONS)
+   list(APPEND SRCS esp32p4_buttons.c)
+ endif()
+ 
++if(CONFIG_ESPRESSIF_EMAC)
++  list(APPEND SRCS esp32p4_ethernet.c)
++endif()
++
+ target_sources(board PRIVATE ${SRCS})
+ 
+ # ##############################################################################
+diff --git a/boards/risc-v/esp32p4/esp32p4-pico-wifi-wareshare/src/Make.defs b/boards/risc-v/esp32p4/esp32p4-pico-wifi-wareshare/src/Make.defs
+index 5f15756e..d75a1a44 100644
+--- a/boards/risc-v/esp32p4/esp32p4-pico-wifi-wareshare/src/Make.defs
++++ b/boards/risc-v/esp32p4/esp32p4-pico-wifi-wareshare/src/Make.defs
+@@ -36,6 +36,10 @@ ifeq ($(CONFIG_ARCH_BUTTONS),y)
+   CSRCS += esp32p4_buttons.c
+ endif
+ 
++ifeq ($(CONFIG_ESPRESSIF_EMAC),y)
++  CSRCS += esp32p4_ethernet.c
++endif
++
+ DEPPATH += --dep-path board
+ VPATH += :board
+ CFLAGS += ${INCDIR_PREFIX}$(TOPDIR)$(DELIM)arch$(DELIM)$(CONFIG_ARCH)$(DELIM)src$(DELIM)board$(DELIM)board
+diff --git a/boards/risc-v/esp32p4/esp32p4-pico-wifi-wareshare/src/esp32p4-pico-wifi.h b/boards/risc-v/esp32p4/esp32p4-pico-wifi-wareshare/src/esp32p4-pico-wifi.h
+index 0f826899..094fdd12 100644
+--- a/boards/risc-v/esp32p4/esp32p4-pico-wifi-wareshare/src/esp32p4-pico-wifi.h
++++ b/boards/risc-v/esp32p4/esp32p4-pico-wifi-wareshare/src/esp32p4-pico-wifi.h
+@@ -111,5 +111,17 @@ int board_twai_setup(int port);
+ int esp_gpio_init(void);
+ #endif
+ 
++/****************************************************************************
++ * Name: board_emac_init
++ *
++ * Description:
++ *   Bring up the ESP32-P4 Ethernet interface (internal EMAC + IP101 PHY).
++ *
++ ****************************************************************************/
++
++#ifdef CONFIG_ESPRESSIF_EMAC
++int board_emac_init(void);
++#endif
++
+ #endif /* __ASSEMBLY__ */
+ #endif /* __BOARDS_RISCV_ESP32P4_ESP32P4_PICO_WIFI_WARESHARE_SRC_ESP32P4_PICO_WIFI_H */
+diff --git a/boards/risc-v/esp32p4/esp32p4-pico-wifi-wareshare/src/esp32p4_bringup.c b/boards/risc-v/esp32p4/esp32p4-pico-wifi-wareshare/src/esp32p4_bringup.c
+index 9375eac5..7d3b2b69 100644
+--- a/boards/risc-v/esp32p4/esp32p4-pico-wifi-wareshare/src/esp32p4_bringup.c
++++ b/boards/risc-v/esp32p4/esp32p4-pico-wifi-wareshare/src/esp32p4_bringup.c
+@@ -119,6 +119,12 @@
+ 
+ #include "esp32p4-pico-wifi.h"
+ 
++#if defined(CONFIG_ESPRESSIF_SPI) && defined(CONFIG_MMCSD_SPI)
++#  include "espressif/esp_gpio.h"
++#  include "esp_board_mmcsd.h"
++#  define WS_SD_PWR_GPIO 45   /* SD card power enable, active low */
++#endif
++
+ /****************************************************************************
+  * Pre-processor Definitions
+  ****************************************************************************/
+@@ -426,6 +432,37 @@ int esp_bringup(void)
+     }
+ #endif
+ 
++#ifdef CONFIG_ESPRESSIF_EMAC
++  ret = board_emac_init();
++  if (ret < 0)
++    {
++      syslog(LOG_ERR, "ERROR: board_emac_init failed: %d\n", ret);
++    }
++#endif
++
++#if defined(CONFIG_ESPRESSIF_SPI) && defined(CONFIG_MMCSD_SPI)
++  /* Enable SD card power (GPIO45, active low) before probing the card. */
++
++  esp_configgpio(WS_SD_PWR_GPIO, OUTPUT);
++  esp_gpiowrite(WS_SD_PWR_GPIO, false);
++
++  ret = esp_mmcsd_spi_initialize();
++  if (ret < 0)
++    {
++      syslog(LOG_ERR, "ERROR: failed to init MMCSD SPI: %d\n", ret);
++    }
++#if defined(CONFIG_FS_FAT)
++  else
++    {
++      ret = nx_mount("/dev/mmcsd0", "/mnt", "vfat", 0, NULL);
++      if (ret < 0)
++        {
++          syslog(LOG_ERR, "ERROR: Failed to mount /mnt: %d\n", ret);
++        }
++    }
++#endif /* CONFIG_FS_FAT */
++#endif /* SPI && MMCSD_SPI */
++
+   /* If we got here then perhaps not all initialization was successful, but
+    * at least enough succeeded to bring-up NSH with perhaps reduced
+    * capabilities.

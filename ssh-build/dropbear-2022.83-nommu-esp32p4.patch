@@ -1,0 +1,61 @@
+diff -ruN -x '*.o' -x '*.a' -x '*.gdb' -x dropbear -x dbclient -x dropbearkey -x dropbearconvert -x scp -x dropbearmulti -x config.log -x config.status -x config.h -x Makefile -x autom4te.cache -x '*.d' -x .deps -x default_options_guard.h a/cli-authpasswd.c b/cli-authpasswd.c
+--- a/cli-authpasswd.c
++++ b/cli-authpasswd.c
+@@ -123,8 +123,24 @@
+ 	DEBUG1(("enter cli_auth_password"))
+ 	CHECKCLEARTOWRITE();
+ 
+-	snprintf(prompt, sizeof(prompt), "%s@%s's password: ", 
++	snprintf(prompt, sizeof(prompt), "%s@%s's password: ",
+ 				cli_opts.username, cli_opts.remotehost);
++	/* NoMMU/no-tty: allow non-interactive password via DROPBEAR_PASSWORD env
++	 * (standard dropbear patch). Used for the on-board loopback login test. */
++	{
++		char *envpw = getenv("DROPBEAR_PASSWORD");
++		if (envpw) {
++			buf_putbyte(ses.writepayload, SSH_MSG_USERAUTH_REQUEST);
++			buf_putstring(ses.writepayload, cli_opts.username, strlen(cli_opts.username));
++			buf_putstring(ses.writepayload, SSH_SERVICE_CONNECTION, SSH_SERVICE_CONNECTION_LEN);
++			buf_putstring(ses.writepayload, AUTH_METHOD_PASSWORD, AUTH_METHOD_PASSWORD_LEN);
++			buf_putbyte(ses.writepayload, 0);
++			buf_putstring(ses.writepayload, envpw, strlen(envpw));
++			encrypt_packet();
++			cli_ses.is_trivial_auth = 0;
++			return;
++		}
++	}
+ #if DROPBEAR_CLI_ASKPASS_HELPER
+ 	if (want_askpass())
+ 	{
+diff -ruN -x '*.o' -x '*.a' -x '*.gdb' -x dropbear -x dbclient -x dropbearkey -x dropbearconvert -x scp -x dropbearmulti -x config.log -x config.status -x config.h -x Makefile -x autom4te.cache -x '*.d' -x .deps -x default_options_guard.h a/localoptions.h b/localoptions.h
+--- a/localoptions.h
++++ b/localoptions.h
+@@ -0,0 +1,28 @@
++/* localoptions.h -- ESP32-P4 NoMMU-Linux (uClibc, bFLT)
++ *
++ * Kernpunkt: NoMMU/uClibc hat KEIN fork(). Dropbears Daemon-Pfad
++ * (main_noinetd in svr-main.c) ruft fork() -> Build-Fehler. Wir bauen
++ * deshalb INETD-ONLY: NON_INETD_MODE 0 entfernt den fork()-Code komplett.
++ * Die Shell-Ausfuehrung laeuft ueber DROPBEAR_VFORK (auf NoMMU automatisch 1,
++ * weil HAVE_FORK undefiniert ist) -> vfork()+exec, das NoMMU erlaubt.
++ *
++ * Betrieben wird dropbear dann pro Verbindung ueber einen winzigen
++ * vfork+exec-Super-Server (sshdrun.c), der auf Port 22 lauscht und
++ * "dropbear -i" mit dem Socket als stdin/stdout startet.
++ */
++#define NON_INETD_MODE 0
++#define INETD_MODE 1
++
++/* schlank halten: nur Server, keine Client-Teile */
++#define DROPBEAR_CLIENT 0
++/* NB: a client (dbclient) CAN be built here (set CLIENT 1 + ASKPASS_HELPER 0,
++ * plus the DROPBEAR_PASSWORD patch in cli-authpasswd.c), but running an SSH
++ * CLIENT on this NoMMU board panics the kernel ("environment call from M-mode",
++ * dbclient-specific) -- the board is an SSH SERVER only; clients run on the
++ * host/laptop. See the SSH notes. */
++
++/* ein moderner, kompakter Satz Algorithmen reicht */
++#define DROPBEAR_CHACHA20POLY1305 1
++#define DROPBEAR_ENABLE_CTR_MODE 1
++#define DROPBEAR_CURVE25519 1
++#define DROPBEAR_ED25519 1

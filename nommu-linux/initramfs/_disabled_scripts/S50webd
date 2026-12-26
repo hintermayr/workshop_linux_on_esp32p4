@@ -1,0 +1,6 @@
+#!/bin/sh
+case "$1" in
+  start) /usr/sbin/webd & ;;
+  stop)  kill "$(pidof webd)" 2>/dev/null ;;
+esac
+exit 0

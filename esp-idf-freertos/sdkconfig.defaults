@@ -1,0 +1,20 @@
+# Target: Waveshare ESP32-P4 Module DevKit (RISC-V dual-core)
+CONFIG_IDF_TARGET="esp32p4"
+
+# --- Console on the built-in USB-Serial/JTAG of the P4 ---------------------
+# The DevKit exposes the P4 USB port; the console comes out there by default.
+# If you wire a classic UART instead, switch to CONFIG_ESP_CONSOLE_UART_DEFAULT.
+CONFIG_ESP_CONSOLE_USB_SERIAL_JTAG=y
+
+# --- FreeRTOS: enable the bits the `ps` / `top` style commands need --------
+CONFIG_FREERTOS_USE_TRACE_FACILITY=y
+CONFIG_FREERTOS_USE_STATS_FORMATTING_FUNCTIONS=y
+CONFIG_FREERTOS_VTASKLIST_INCLUDE_COREID=y
+CONFIG_FREERTOS_GENERATE_RUN_TIME_STATS=y
+
+# --- Main task gets a little extra stack for the REPL ----------------------
+CONFIG_ESP_MAIN_TASK_STACK_SIZE=5120
+
+# --- PSRAM: the Waveshare module carries 32 MB. Boot even if absent. -------
+CONFIG_SPIRAM=y
+CONFIG_SPIRAM_IGNORE_NOTFOUND=y

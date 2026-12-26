@@ -1,0 +1,43 @@
+#!/bin/sh
+#
+# Board-side Ethernet TX/carrier probe (TEMPORARY DIAGNOSTIC).
+#
+# The USB-CDC console dies ~0.5-5 s into Linux, so the 6-16 s network phase is
+# unreadable on serial. But /dev/kmsg only appends to the kernel printk ring
+# buffer (__log_buf) in RAM, with no console I/O, so these markers survive the
+# dead console and can be read out over JTAG (dump_image of __log_buf).
+#
+# Samples eth0 carrier + TX/RX counters across the autoneg window, then pings
+# the laptop (.77 on the direct link) to prove/disprove board->host TX. Runs
+# fully backgrounded so it never blocks boot.
+#
+case "$1" in
+  start)
+    (
+      i=0
+      while [ $i -lt 7 ]; do
+        sleep 2
+        C=$(cat /sys/class/net/eth0/carrier 2>/dev/null)
+        OP=$(cat /sys/class/net/eth0/operstate 2>/dev/null)
+        TX=$(cat /sys/class/net/eth0/statistics/tx_packets 2>/dev/null)
+        TXE=$(cat /sys/class/net/eth0/statistics/tx_errors 2>/dev/null)
+        TXD=$(cat /sys/class/net/eth0/statistics/tx_dropped 2>/dev/null)
+        RX=$(cat /sys/class/net/eth0/statistics/rx_packets 2>/dev/null)
+        printf '<3>P4TXDIAG i=%s carrier=%s op=%s tx=%s txe=%s txd=%s rx=%s\n' \
+          "$i" "$C" "$OP" "$TX" "$TXE" "$TXD" "$RX" > /dev/kmsg
+        i=$((i + 1))
+      done
+      # Bounded ping to the laptop on the direct link (busybox ping has no -c).
+      /bin/ping 192.168.30.77 > /tmp/pingout 2>&1 &
+      pp=$!
+      sleep 6
+      kill "$pp" 2>/dev/null
+      TXA=$(cat /sys/class/net/eth0/statistics/tx_packets 2>/dev/null)
+      RXA=$(cat /sys/class/net/eth0/statistics/rx_packets 2>/dev/null)
+      GOT=$(grep -c 'bytes from' /tmp/pingout 2>/dev/null)
+      printf '<3>P4PING replies=%s tx_after=%s rx_after=%s\n' \
+        "$GOT" "$TXA" "$RXA" > /dev/kmsg
+    ) &
+    ;;
+esac
+exit 0

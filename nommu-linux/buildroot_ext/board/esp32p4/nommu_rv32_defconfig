@@ -1,0 +1,25 @@
+# Buildroot-Defconfig: RV32 NoMMU Userspace-Toolchain + Rootfs für ESP32-P4.
+# Baut NUR Toolchain + Rootfs (kein Kernel, kein Bootloader) -> "soweit möglich".
+#
+# Wichtig: RISC-V kennt in GCC kein FDPIC -> bei NoMMU nur FLAT-Binärformat,
+# und FLAT geht nur mit uClibc-ng (musl setzt eine MMU voraus).
+
+BR2_riscv=y
+BR2_RISCV_32=y
+BR2_riscv_custom=y
+BR2_RISCV_ISA_RVM=y
+BR2_RISCV_ISA_RVA=y
+BR2_RISCV_ISA_RVC=y
+# BR2_RISCV_USE_MMU is not set
+BR2_BINFMT_FLAT=y
+
+# Interner uClibc-ng-Toolchain (einzige NoMMU-taugliche libc hier)
+BR2_TOOLCHAIN_BUILDROOT_UCLIBC=y
+
+# Minimales Rootfs
+BR2_INIT_BUSYBOX=y
+BR2_TARGET_ROOTFS_CPIO=y
+# BR2_TARGET_ROOTFS_TAR is not set
+
+# Kein Kernel / kein Bootloader (für den P4 gibt es keinen Linux-Port)
+# BR2_LINUX_KERNEL is not set

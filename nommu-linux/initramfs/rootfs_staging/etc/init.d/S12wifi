@@ -1,0 +1,74 @@
+#!/bin/sh
+#
+# S12wifi - connect the on-board ESP32-C6 (esp-hosted / SDIO) to WLAN early.
+#
+# WHY SO EARLY (before S40network / S60dropbear): on NoMMU every bFLT exec
+# needs ONE physically-contiguous block for its whole text+data+bss. The
+# station client wifi_sta is ~455 KiB; once the system has run for a while the
+# free memory fragments below that and the exec fails with -ENOMEM
+# ("binfmt_flat: Unable to allocate RAM"). Running it as the first big process,
+# while RAM is still one large contiguous span, lets it get its block.
+#
+# The client (eh_example_connect, SSID/PW compiled in) associates the C6 to the
+# AP and then idles forever (the link tears down if it exits), so it is started
+# in the background and left resident. Output goes to /dev/console so the
+# association is visible on the serial console.
+#
+# After association (ethsta0 carrier=1) we start udhcpc on ethsta0.
+
+case "$1" in
+  start)
+	printf "Starting WiFi (C6/esp-hosted): "
+	/sbin/ifconfig ethsta0 up 2>/dev/null
+	/sbin/wifi_sta > /dev/console 2>&1 &
+	WPID=$!
+	echo "wifi_sta pid=$WPID (associating with compiled-in SSID)"
+	# Wait up to 40 s for the WLAN association to raise the carrier
+	# (first esp_wifi_start does RF calibration on the C6, then scan+assoc).
+	i=0
+	while [ "$i" -lt 40 ]; do
+		if [ "$(cat /sys/class/net/ethsta0/carrier 2>/dev/null)" = "1" ]; then
+			break
+		fi
+		sleep 1
+		i=$((i+1))
+	done
+	if [ "$(cat /sys/class/net/ethsta0/carrier 2>/dev/null)" = "1" ]; then
+		STAMAC="$(cat /sys/class/net/ethsta0/address 2>/dev/null)"
+		printf '<3>P4WIFI ethsta0 carrier UP after %ss; ethsta0 mac=%s; starting DHCP (persistent)\n' "$i" "$STAMAC" > /dev/kmsg
+		# TIMING, not dual-homing: the carrier rises at association (~3 s) but the
+		# C6 WiFi data path to the AP is not ready to forward for several more
+		# seconds (there can be an early re-association), so DISCOVERs sent right
+		# after carrier-up get no OFFER ("no lease, failing"). Once the link has
+		# settled, DHCP succeeds immediately WITH eth0 still up (proven on HW), so
+		# no eth0 takedown is needed. Fix = keep retrying until the link is ready.
+		#
+		# ONE resident udhcpc process (not a re-fork loop): on NoMMU every exec
+		# needs a physically-contiguous block, so repeatedly forking udhcpc
+		# fragments RAM and ends in "binfmt_flat: Unable to allocate RAM". A
+		# single client started once, WITHOUT -n, retries DISCOVER internally
+		# forever (no new process), so it keeps trying across the early window
+		# where the C6 link is not yet forwarding and leases as soon as it is.
+		# -f = stay in foreground (we background the whole thing with &) so it
+		# does not daemonize into a second exec. default.script configures
+		# ethsta0 and logs P4LEASE on bind. -A 6 shortens the wait between retry
+		# rounds so the lease arrives promptly once the link settles.
+		/sbin/udhcpc -i ethsta0 -f -R -t 4 -T 3 -A 6 >/dev/null 2>&1 &
+		echo "ethsta0 associated, resident udhcpc started (retries until lease)"
+	else
+		printf '<3>P4WIFI ethsta0 NO carrier after 40s (wifi_sta pid=%s)\n' "$WPID" > /dev/kmsg
+		echo "ethsta0 NOT associated (see console log above)"
+	fi
+	;;
+  stop)
+	killall wifi_sta 2>/dev/null
+	/sbin/ifconfig ethsta0 down 2>/dev/null
+	;;
+  restart|reload)
+	"$0" stop; "$0" start
+	;;
+  *)
+	echo "Usage: $0 {start|stop|restart}"; exit 1
+	;;
+esac
+exit 0

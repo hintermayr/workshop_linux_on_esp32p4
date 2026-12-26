@@ -1,0 +1,4 @@
+origin: https://github.com/espressif/esp-hosted-mcu.git
+commit: fe99f6abaf8a7245d6fce09d7403f562dd13a94e
+describe: fe99f6a
+untracked (separat kopiert, s. gleichnamiger Ordner):

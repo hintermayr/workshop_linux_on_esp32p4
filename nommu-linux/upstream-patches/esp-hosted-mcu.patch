@@ -1,0 +1,411 @@
+diff --git a/examples/common_components/esp_hosted_examples_common/sta.c b/examples/common_components/esp_hosted_examples_common/sta.c
+index 5141e21..925b274 100644
+--- a/examples/common_components/esp_hosted_examples_common/sta.c
++++ b/examples/common_components/esp_hosted_examples_common/sta.c
+@@ -23,6 +23,7 @@ typedef SemaphoreHandle_t eh_ex_sem_t;
+ #define EH_EX_SEM_DESTROY(s)  vSemaphoreDelete(s)
+ #else
+ #include "eh_host_port_sync.h"
++#include <unistd.h>
+ typedef eh_host_port_sem_t *eh_ex_sem_t;
+ #define EH_EX_SEM_CREATE()    eh_host_port_sem_create()
+ #define EH_EX_SEM_POST(s)     eh_host_port_sem_post(s)
+@@ -30,8 +31,37 @@ typedef eh_host_port_sem_t *eh_ex_sem_t;
+ #define EH_EX_SEM_DESTROY(s)  eh_host_port_sem_destroy(s)
+ #endif
+ 
++/* Settle delay between consecutive setup RPCs. On the ESP32-P4 NoMMU board the
++ * on-board C6 intermittently CRASHES (SDIO slave goes dead, every read -110)
++ * when it is hit with a radio-touching RPC (set_mode / set_config) only ~30 ms
++ * after the wifi_init response, while its RF init/calibration is still running.
++ * Giving the C6 time to settle after wifi_init, and pacing the setup RPCs,
++ * reduces that crash window. Tunable via EH_EX_* below. */
++#ifdef CONFIG_ESP_HOSTED_CP
++#define EH_EX_DELAY_MS(ms)  vTaskDelay(pdMS_TO_TICKS(ms))
++#else
++#define EH_EX_DELAY_MS(ms)  usleep((useconds_t)(ms) * 1000u)
++#endif
++#define EH_EX_POST_INIT_SETTLE_MS  2000   /* after wifi_init, before set_mode   */
++#define EH_EX_RPC_GAP_MS            300    /* between set_mode/set_config/start  */
++
+ static const char *TAG = "eh_example_sta";
+ 
++/* NoMMU/esp-hosted bring-up tolerance: the on-board C6 intermittently drops the
++ * *response* to a setup RPC (esp_wifi_set_config / esp_wifi_start) even though it
++ * executes the command on its side (e.g. WIFI_EVENT_STA_START still fires). The
++ * stock ESP_ERROR_CHECK would abort() the whole client on that lost response,
++ * which tears the SDIO link down and prevents the C6's auto-connect-on-STA_START
++ * and the init-script's udhcpc on ethsta0. EH_TRY logs and continues instead, so
++ * the process stays resident and a half-lost RPC can still end in association +
++ * a DHCP lease. (A genuinely dead C6 just leaves ethsta0 without carrier, which
++ * S12wifi already handles gracefully.) */
++#define EH_TRY(call) do { \
++    esp_err_t _eh = (call); \
++    if (_eh != ESP_OK) \
++        ESP_LOGW(TAG, "%s -> %s (tolerating, staying up)", #call, esp_err_to_name(_eh)); \
++} while (0)
++
+ static eh_ex_sem_t         s_got_ip_sem;
+ static int                 s_retry_num;
+ static bool                s_handlers_registered;
+@@ -121,7 +151,7 @@ static void sta_set_band(void)
+ {
+ /* Handle for CP and Host both */
+ #if defined(CONFIG_SOC_WIFI_SUPPORT_5G) || defined(CONFIG_SLAVE_SOC_WIFI_SUPPORT_5G)
+-    ESP_ERROR_CHECK(esp_wifi_set_band_mode(EH_EXAMPLE_WIFI_BAND_MODE));
++    EH_TRY(esp_wifi_set_band_mode(EH_EXAMPLE_WIFI_BAND_MODE));
+ #endif
+ }
+ 
+@@ -218,7 +248,7 @@ static void apply_sta_phy_cfg(void)
+  * feature (inside of esp-hosted - not at example) connects IF enabled; otherwise the STA stays idle for a host/CLI owner. */
+ esp_err_t eh_example_sta_start(const char *ssid, const char *password)
+ {
+-    ESP_ERROR_CHECK(eh_example_init());
++    EH_TRY(eh_example_init());
+ 
+     if (!eh_ex_sta_netif) {
+         eh_ex_sta_netif = esp_netif_create_default_wifi_sta();
+@@ -245,9 +275,24 @@ esp_err_t eh_example_sta_start(const char *ssid, const char *password)
+         wcfg.sta.threshold.authmode = WIFI_AUTH_OPEN;
+     }
+ 
+-    ESP_ERROR_CHECK(esp_wifi_set_mode(WIFI_MODE_STA));
+-    ESP_ERROR_CHECK(esp_wifi_set_config(WIFI_IF_STA, &wcfg));
+-    ESP_ERROR_CHECK(esp_wifi_start());
++    /* Let the C6 finish its post-wifi_init RF bring-up before the first
++     * radio-touching RPC (see EH_EX_POST_INIT_SETTLE_MS note above). */
++    EH_EX_DELAY_MS(EH_EX_POST_INIT_SETTLE_MS);
++
++    /* 2026-12-25 IDF-SEQUENCE-MATCH TEST: the IDF esp_wifi_remote init issues a
++     * GET RPC (WifiStaGetApInfo, uid=1) BEFORE WifiInit, so on IDF set_mode is
++     * the 3rd RPC (uid=3) and is PROCESSED. The minimal Linux client sends
++     * WifiInit(uid=1) then set_mode(uid=2), and set_mode is REFLECTED (byte-echo,
++     * no response). Add a benign GET round-trip here so set_mode becomes uid=3
++     * with a preceding GET, matching IDF's pattern, to test whether that is what
++     * makes the CP process the mode switch. */
++    { wifi_mode_t _gm = WIFI_MODE_NULL; (void)esp_wifi_get_mode(&_gm); }
++
++    EH_TRY(esp_wifi_set_mode(WIFI_MODE_STA));
++    EH_EX_DELAY_MS(EH_EX_RPC_GAP_MS);
++    EH_TRY(esp_wifi_set_config(WIFI_IF_STA, &wcfg));
++    EH_EX_DELAY_MS(EH_EX_RPC_GAP_MS);
++    EH_TRY(esp_wifi_start());
+ 
+     apply_sta_phy_cfg();
+     return ESP_OK;
+@@ -258,16 +303,21 @@ esp_err_t eh_example_sta_connect(const char *ssid, const char *password)
+     s_got_ip_sem = EH_EX_SEM_CREATE();
+     if (!s_got_ip_sem) return ESP_ERR_NO_MEM;
+ 
+-    ESP_ERROR_CHECK(eh_example_sta_start(ssid, password));
++    EH_TRY(eh_example_sta_start(ssid, password));
+ 
+-    ESP_LOGI(TAG, "connecting to SSID \"%s\"", ssid);
+-    /* Tolerate ESP_ERR_WIFI_CONN: a core auto-connect-on-STA_START feature may
+-     * have already started the connect, in which case this is a harmless no-op. */
+-    esp_err_t cerr = esp_wifi_connect();
+-    if (cerr != ESP_OK && cerr != ESP_ERR_WIFI_CONN)
+-        ESP_ERROR_CHECK(cerr);
++    /* 2026-12-25: EXPLICIT esp_wifi_connect() is REQUIRED. This cp_streaming FW
++     * is built WITHOUT CONFIG_ESP_HOSTED_CP_FEAT_NW_SPLIT, so there is no CP-side
++     * auto-connect-on-STA_START: wifi_start only raises STA_START and the C6
++     * never attempts to join the AP (observed: WIFI_EVENT id=2 STA_START, never
++     * id=4 STA_CONNECTED, zero if_type=1 RX). In the 802.3/L2 model the host owns
++     * association, so it must call esp_wifi_connect(). The earlier removal blamed
++     * a C6 crash on this call, but that crash was the host-side SDIO sub-block
++     * read-back bug (now fixed by the block-aligned RX read), not connect(). */
++    EH_EX_DELAY_MS(EH_EX_RPC_GAP_MS);
++    EH_TRY(esp_wifi_connect());
++    ESP_LOGI(TAG, "wifi_start + esp_wifi_connect() issued for SSID \"%s\"", ssid);
+ 
+-    EH_EX_SEM_WAIT(s_got_ip_sem);        /* host blocks until got-IP; CP no-op */
++    EH_EX_SEM_WAIT(s_got_ip_sem);        /* blocks resident; got-IP fires only if esp_netif owns DHCP */
+     EH_EX_SEM_DESTROY(s_got_ip_sem);
+     s_got_ip_sem = NULL;
+ 
+diff --git a/examples/wifi/sta/cp_streaming/sdkconfig.defaults.esp32c6 b/examples/wifi/sta/cp_streaming/sdkconfig.defaults.esp32c6
+index b195085..f6ed13f 100644
+--- a/examples/wifi/sta/cp_streaming/sdkconfig.defaults.esp32c6
++++ b/examples/wifi/sta/cp_streaming/sdkconfig.defaults.esp32c6
+@@ -98,3 +98,4 @@ CONFIG_COMPILER_OPTIMIZATION_PERF=y
+ 
+ # # 12 iperf task
+ # #--------------
++
+diff --git a/examples/wifi/sta/linux_802_3_host/c_app/main/main.c b/examples/wifi/sta/linux_802_3_host/c_app/main/main.c
+index 745571d..e4e89cd 100644
+--- a/examples/wifi/sta/linux_802_3_host/c_app/main/main.c
++++ b/examples/wifi/sta/linux_802_3_host/c_app/main/main.c
+@@ -10,8 +10,22 @@ int main(int argc, char **argv)
+ {
+     (void)argc; (void)argv;
+ 
++    /* nommu/RISC-V bFLT: C constructors (__init_array) are not relocated
++     * correctly by elf2flt and hang before main. The esp-hosted auto-init
++     * "constructor" was therefore demoted to a plain function; call it here
++     * explicitly, before any hosted API use. (hosted_channels_create is
++     * MCU-host only; not compiled in this POSIX host build.) */
++    extern void eh_host_auto_init_ctor(void);
++    eh_host_auto_init_ctor();
++
+     ESP_LOGI(TAG, "ESP_WIFI_MODE_STA");
+-    ESP_ERROR_CHECK(eh_example_connect());
++    /* Tolerate a non-OK return (e.g. a lost C6 RPC response during set_config/
++     * wifi_start): the C6 usually started WiFi anyway and auto-connects, and the
++     * init script runs udhcpc on ethsta0 once carrier rises. The process MUST
++     * stay resident regardless, so never abort here. */
++    esp_err_t cerr = eh_example_connect();
++    if (cerr != ESP_OK)
++        ESP_LOGW(TAG, "eh_example_connect -> %d (tolerating; idling so C6 auto-connect + udhcpc can proceed)", cerr);
+     /* Stay connected — mirrors the ESP-IDF station example (which never
+      * disconnects; on RTOS app_main returns but Wi-Fi persists). On Linux the
+      * process must NOT exit or the link tears down, so idle here. Ctrl-C or the
+diff --git a/examples/wifi/sta/linux_802_3_host/c_app/sdkconfig.defaults b/examples/wifi/sta/linux_802_3_host/c_app/sdkconfig.defaults
+index 7b9cab4..87f8409 100644
+--- a/examples/wifi/sta/linux_802_3_host/c_app/sdkconfig.defaults
++++ b/examples/wifi/sta/linux_802_3_host/c_app/sdkconfig.defaults
+@@ -15,6 +15,16 @@ CONFIG_ESP_HOSTED_HOST_FEAT_SYSTEM_AUTO_INIT=y
+ 
+ CONFIG_ESP_HOSTED_HOST_FEAT_WIFI=y
+ CONFIG_ESP_HOSTED_HOST_FEAT_WIFI_AUTO_INIT=y
+-CONFIG_EH_EXAMPLE_WIFI_SSID="myssid"
+-CONFIG_EH_EXAMPLE_WIFI_PASSWORD="mypassword"
++CONFIG_EH_EXAMPLE_WIFI_SSID="mammutnet"
++CONFIG_EH_EXAMPLE_WIFI_PASSWORD="<WLAN-PASSWORT>"
+ CONFIG_EH_EXAMPLE_WIFI_MAXIMUM_RETRY=5
++
++# Trim WIFI ext sub-features not needed for basic STA connect (build-combo fix)
++CONFIG_ESP_HOSTED_HOST_FEAT_WIFI_EXT_ITWT=n
++CONFIG_ESP_HOSTED_HOST_FEAT_WIFI_EXT_DPP=n
++CONFIG_ESP_HOSTED_HOST_FEAT_WIFI_EXT_ENT=n
++
++# nommu: no fork(); host does not manage DHCP — udhcpc is run manually on ethsta0
++CONFIG_ESP_NETIF_LINUX_DHCP_CLIENT_BACKEND_NONE=y
++CONFIG_ESP_NETIF_LINUX_DHCP_SERVER_BACKEND_NONE=y
++CONFIG_ESP_HOSTED_HOST_RPC_TIMEOUT_MS=30000
+diff --git a/examples/wifi/sta/mcu_host/main/main.c b/examples/wifi/sta/mcu_host/main/main.c
+index f8ae022..f37f52e 100644
+--- a/examples/wifi/sta/mcu_host/main/main.c
++++ b/examples/wifi/sta/mcu_host/main/main.c
+@@ -17,6 +17,7 @@
+ #include "freertos/event_groups.h"
+ #include "esp_system.h"
+ #include "esp_wifi.h"
++#include "esp_hosted.h"
+ #include "esp_event.h"
+ #include "esp_log.h"
+ #include "esp_check.h"
+@@ -191,6 +192,17 @@ void app_main(void)
+         esp_log_level_set("wifi", CONFIG_LOG_MAXIMUM_LEVEL);
+     }
+ 
++    /* 2026-12-25 Referenz-Test: esp_hosted-Transport EXPLIZIT hochfahren
++     * (wie der funktionierende Weg-A-Flasher), bevor esp_wifi_init den
++     * esp_wifi_remote->esp_hosted-RPC-Pfad nutzt. Ohne das scheitert
++     * esp_wifi_init mit ESP_FAIL (Transport nicht bereit). */
++    {
++        esp_err_t ih = esp_hosted_init();
++        ESP_LOGW(TAG, "esp_hosted_init -> %s", esp_err_to_name(ih));
++        esp_err_t ch = esp_hosted_connect_to_slave();
++        ESP_LOGW(TAG, "esp_hosted_connect_to_slave -> %s", esp_err_to_name(ch));
++    }
++
+     ESP_LOGI(TAG, "ESP_WIFI_MODE_STA");
+     wifi_init_sta();
+ }
+diff --git a/examples/wifi/sta/mcu_host/sdkconfig.defaults b/examples/wifi/sta/mcu_host/sdkconfig.defaults
+index d27e588..622a5de 100644
+--- a/examples/wifi/sta/mcu_host/sdkconfig.defaults
++++ b/examples/wifi/sta/mcu_host/sdkconfig.defaults
+@@ -1,24 +1,40 @@
+-# SPDX-License-Identifier: Apache-2.0
++# IDF-Referenz-Test (2026-12-25): WiFi-STA über esp_hosted/SDIO gegen die On-Board-C6.
++# Config 1:1 aus dem erprobten graphics_esp32/firmware-p4 übernommen.
+ 
+-# Role: HOST (MCU / ESP-IDF)
+-CONFIG_ESP_HOSTED=y
++# --- Netzwerk ---
++CONFIG_ESP_WIFI_SSID="mammutnet"
++CONFIG_ESP_WIFI_PASSWORD="<WLAN-PASSWORT>"
+ 
+-# Features
+-CONFIG_ESP_HOSTED_HOST_FEAT_RPC=y
+-CONFIG_ESP_HOSTED_HOST_FEAT_RPC_EXT_V2=y
+-CONFIG_ESP_HOSTED_HOST_FEAT_SYSTEM=y
+-CONFIG_ESP_HOSTED_HOST_FEAT_WIFI=y
++# --- ESP32-P4 Chip-Revision (Board ist v1.3, nicht v3.x) ---
++CONFIG_ESP32P4_SELECTS_REV_LESS_V3=y
++CONFIG_ESP32P4_REV_MIN_100=y
+ 
+-# Transport: SDIO (Kconfig.host default; no transport override set here)
++# --- esp_hosted Transport = SDIO (wie graphics_esp32/firmware-p4) ---
++CONFIG_ESP_HOSTED_SDIO_HOST_INTERFACE=y
++CONFIG_ESP_HOSTED_SDIO_RESET_ACTIVE_HIGH=y
++CONFIG_ESP_HOSTED_SDIO_OPTIMIZATION_RX_STREAMING_MODE=y
++CONFIG_ESP_HOSTED_SDIO_GPIO_RESET_SLAVE=54
++CONFIG_ESP_HOSTED_SDIO_4_BIT_BUS=y
++CONFIG_ESP_HOSTED_SDIO_BUS_WIDTH=4
++CONFIG_ESP_HOSTED_SDIO_CLOCK_FREQ_KHZ=40000
++CONFIG_ESP_HOSTED_SDIO_PIN_CMD=19
++CONFIG_ESP_HOSTED_SDIO_PIN_CLK=18
++CONFIG_ESP_HOSTED_SDIO_PIN_D0=14
++CONFIG_ESP_HOSTED_SDIO_PIN_D1=15
++CONFIG_ESP_HOSTED_SDIO_PIN_D2=16
++CONFIG_ESP_HOSTED_SDIO_PIN_D3=17
++# CONFIG_ESP_HOSTED_SDIO_CHECKSUM is not set
+ 
+-# Wi-Fi station example knobs (mirror IDF defaults)
+-CONFIG_ESP_WIFI_SSID="myssid"
+-CONFIG_ESP_WIFI_PASSWORD="mypassword"
+-CONFIG_ESP_MAXIMUM_RETRY=5
+-CONFIG_ESP_WIFI_AUTH_WPA2_PSK=y
+-CONFIG_ESP_STATION_EXAMPLE_WPA3_SAE_PWE_BOTH=y
+-
+-# Keep softAP=y: eh_port_netif.c references ESP_NETIF_INHERENT_DEFAULT_WIFI_AP
+-# unconditionally; tracked in .meta/specs/tasks/todo.md.
+-
+-CONFIG_FREERTOS_HZ=1000
++# --- gleiche Keys im ESP_SDIO_*-Namespace (IDF-Variante) ---
++CONFIG_ESP_SDIO_HOST_INTERFACE=y
++CONFIG_ESP_SDIO_OPTIMIZATION_RX_STREAMING_MODE=y
++CONFIG_ESP_SDIO_GPIO_RESET_SLAVE=54
++CONFIG_ESP_SDIO_4_BIT_BUS=y
++CONFIG_ESP_SDIO_BUS_WIDTH=4
++CONFIG_ESP_SDIO_CLOCK_FREQ_KHZ=40000
++CONFIG_ESP_SDIO_PIN_CMD=19
++CONFIG_ESP_SDIO_PIN_CLK=18
++CONFIG_ESP_SDIO_PIN_D0=14
++CONFIG_ESP_SDIO_PIN_D1=15
++CONFIG_ESP_SDIO_PIN_D2=16
++CONFIG_ESP_SDIO_PIN_D3=17
+diff --git a/host/CMakeLists.txt b/host/CMakeLists.txt
+index 2bf2fd4..d1b0bf2 100644
+--- a/host/CMakeLists.txt
++++ b/host/CMakeLists.txt
+@@ -142,8 +142,17 @@ endforeach()
+ # eh_host_feat_descs placement:
+ #  - ESP_PLATFORM: ldgen maps the section into flash_rodata via the component
+ #    LDFRAGMENTS (host/eh_host_feat_descs.lf, wired in the root CMakeLists).
+-#  - non-ESP (linux/posix): the GNU .ld below provides the section bounds.
+-if(NOT ESP_PLATFORM)
++#  - non-ESP (linux/posix): normally a GNU -T fragment provides the section
++#    bounds. BUT on the ESP32-P4 NoMMU/bFLT host build, passing ANY -T script
++#    (even one using "INSERT AFTER .data") makes the elf2flt-patched ld bypass
++#    its built-in -move-rodata handling, so .rodata stays in the writable data
++#    segment and lands at data_start -> breaks the GOTPIC "GOT at data_start"
++#    invariant -> binfmt_flat: "reloc outside program ... killing <prog>".
++#    So for this target we DROP the -T fragment and instead carry the
++#    _eh_host_feat_descs_start/_end bounds inside the default elf2flt.ld
++#    (see riscv32-buildroot-linux-uclibc/lib/elf2flt.ld), which keeps the
++#    correct layout and lets -Wl,-move-rodata work.
++if(NOT ESP_PLATFORM AND NOT EH_HOST_DESCS_IN_DEFAULT_LDSCRIPT)
+     set(_eh_host_descs_linux_ld "${CMAKE_CURRENT_BINARY_DIR}/eh_host_feat_descs_linux.ld")
+     configure_file(
+         "${CMAKE_CURRENT_LIST_DIR}/eh_host_feat_descs_linux.ld.in"
+diff --git a/host/eh_host_core/src/eh_host_core.c b/host/eh_host_core/src/eh_host_core.c
+index c4e1e06..25edca7 100644
+--- a/host/eh_host_core/src/eh_host_core.c
++++ b/host/eh_host_core/src/eh_host_core.c
+@@ -77,7 +77,9 @@ static volatile bool s_auto_armed;
+  * link starts it, after OS startup. On ESP-IDF the startup-stack region joins
+  * the heap only in main_task, after the scheduler starts. */
+ void eh_host_auto_init_ctor(void);
+-__attribute__((constructor))
++/* nommu/RISC-V bFLT: __init_array (C constructors) are not relocated correctly
++ * by elf2flt (loop over-runs __init_array_end -> hang). So NOT a constructor;
++ * the Linux example calls this explicitly at the top of main() instead. */
+ void eh_host_auto_init_ctor(void)
+ {
+     eh_host_core_lifecycle_locks_init();
+diff --git a/host/mcu/eh_host_mcu_transport/src/eh_host_bus_sdio.c b/host/mcu/eh_host_mcu_transport/src/eh_host_bus_sdio.c
+index a87a1d5..ad0ed66 100644
+--- a/host/mcu/eh_host_mcu_transport/src/eh_host_bus_sdio.c
++++ b/host/mcu/eh_host_mcu_transport/src/eh_host_bus_sdio.c
+@@ -928,6 +928,15 @@ static void sdio_tx_aggregate_iter(void)
+ 
+ 		SDIO_DRV_LOCK();
+ 		{
++			/* DIAG-DIFF (2026-12-25): dump first N TX aggregates byte-wise to
++			 * compare against the Linux kernel driver's set_mode frame. */
++			static int s_txdiag = 0;
++			if (s_txdiag < 10) {
++				char hx[320]; int n = aggr_len < 100 ? aggr_len : 100; int k;
++				for (k = 0; k < n; k++) snprintf(hx + k*3, 4, "%02x ", sdio_tx_aggr_buf[k]);
++				ESP_LOGW(TAG, "DIAGTX#%d aggr_len=%lu : %s", s_txdiag, (unsigned long)aggr_len, hx);
++				s_txdiag++;
++			}
+ 			uint8_t *pos = sdio_tx_aggr_buf;
+ 			uint32_t data_left = aggr_len;
+ 			int ret, retries = 0;
+@@ -1776,6 +1785,16 @@ static void sdio_read_task(void *pvParameters)
+ 		sdio_rx_byte_count += len_from_slave;
+ 		sdio_rx_byte_count = sdio_rx_byte_count % ESP_RX_BYTE_MAX;
+ 
++		{ /* DIAG-DIFF (2026-12-25): dump first N RX frames byte-wise. */
++			static int s_rxdiag = 0;
++			if (s_rxdiag < 16) {
++				char hx[320]; uint32_t n = len_from_slave < 100 ? len_from_slave : 100; uint32_t k;
++				for (k = 0; k < n; k++) snprintf(hx + k*3, 4, "%02x ", rxbuff[k]);
++				ESP_LOGW(TAG, "DIAGRX#%d len=%lu : %s", s_rxdiag, (unsigned long)len_from_slave, hx);
++				s_rxdiag++;
++			}
++		}
++
+ #if EH_HOST_PORT_SDIO_RX_STAGING_SLOTS == 1
+ 		/* Publish the only slot. A failed read never reaches here, so
+ 		 * `count` stays 0 and the next loop does not wait. */
+diff --git a/host/wifi_remote_glue/src/esp_wifi_remote_glue.c b/host/wifi_remote_glue/src/esp_wifi_remote_glue.c
+index cd47e25..ee95841 100644
+--- a/host/wifi_remote_glue/src/esp_wifi_remote_glue.c
++++ b/host/wifi_remote_glue/src/esp_wifi_remote_glue.c
+@@ -220,7 +220,9 @@ static esp_err_t hosted_channel_rx_guard(void *h, void *buffer,
+ 
+ /* As upstream's esp_hosted_init: the channels exist before the transport starts
+  * (constructors run before the scheduler), so no frame meets a missing channel. */
+-__attribute__((constructor)) static void hosted_channels_create(void)
++/* nommu/RISC-V bFLT: C constructors (__init_array) hang under elf2flt, so this
++ * is a plain function the Linux example calls explicitly at the top of main(). */
++void hosted_channels_create(void)
+ {
+     struct esp_remote_channel_config sta_cfg = { .if_type = ESP_STA_IF, .secure = false };
+     struct esp_remote_channel_config ap_cfg  = { .if_type = ESP_AP_IF,  .secure = false };
+diff --git a/port/idf_components/esp_netif/linux/esp_netif_dhcp_client_linux.c b/port/idf_components/esp_netif/linux/esp_netif_dhcp_client_linux.c
+index 50c028f..9c5bd79 100644
+--- a/port/idf_components/esp_netif/linux/esp_netif_dhcp_client_linux.c
++++ b/port/idf_components/esp_netif/linux/esp_netif_dhcp_client_linux.c
+@@ -186,7 +186,7 @@ static esp_err_t spawn_backend(dhcpc_inst_t *inst)
+     default: return ESP_ERR_NOT_SUPPORTED;
+     }
+ 
+-    pid_t pid = fork();
++    pid_t pid = vfork();  /* nommu: fork() unavailable; child execs immediately */
+     if (pid < 0) {
+         ESP_LOGE(TAG, "fork: %s", strerror(errno));
+         return ESP_FAIL;
+diff --git a/port/idf_components/esp_netif/linux/esp_netif_dhcp_server_linux.c b/port/idf_components/esp_netif/linux/esp_netif_dhcp_server_linux.c
+index ee093da..71642c8 100644
+--- a/port/idf_components/esp_netif/linux/esp_netif_dhcp_server_linux.c
++++ b/port/idf_components/esp_netif/linux/esp_netif_dhcp_server_linux.c
+@@ -243,7 +243,7 @@ static esp_err_t spawn_backend(dhcps_inst_t *inst)
+     default: return ESP_ERR_NOT_SUPPORTED;
+     }
+ 
+-    pid_t pid = fork();
++    pid_t pid = vfork();  /* nommu: fork() unavailable; child execs immediately */
+     if (pid < 0) {
+         ESP_LOGE(TAG, "fork: %s", strerror(errno));
+         return ESP_FAIL;
+diff --git a/port/os/posix/src/eh_host_port_task.c b/port/os/posix/src/eh_host_port_task.c
+index 693d572..3f2e54e 100644
+--- a/port/os/posix/src/eh_host_port_task.c
++++ b/port/os/posix/src/eh_host_port_task.c
+@@ -104,7 +104,7 @@ eh_host_port_err_t eh_host_port_task_create(const eh_host_port_task_create_cfg_t
+ 
+     t->created = 1;
+     if (cfg->name) {
+-#if defined(__linux__)
++#if defined(__linux__) && !defined(__UCLIBC__)
+         pthread_setname_np(t->tid, cfg->name);
+ #endif
+     }

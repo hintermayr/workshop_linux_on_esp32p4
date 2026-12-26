@@ -1,0 +1,6 @@
+origin: https://github.com/apache/nuttx.git
+commit: 00170592301898f7df205659dbfd54a24c334ef3
+describe: 00170592
+untracked (separat kopiert, s. gleichnamiger Ordner):
+  boards/risc-v/esp32p4/esp32p4-pico-wifi-wareshare/src/esp32p4_ethernet.c
+apps commit: 4d24a6e08ef380c4c31c3baf699b5423fb1f7a35 (https://github.com/apache/nuttx-apps.git)

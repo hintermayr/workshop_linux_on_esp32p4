@@ -1,0 +1,14 @@
+#!/bin/sh
+# SSH: dropbear inetd-only + sshdrun super-server (NoMMU, kein fork).
+# Runs after S40network; crng already seeded by S15 so keygen won't block.
+case "$1" in
+  start)
+    mkdir -p /etc/dropbear
+    [ -s /etc/dropbear/dropbear_ed25519_host_key ] || \
+      /usr/sbin/dropbearkey -t ed25519 -f /etc/dropbear/dropbear_ed25519_host_key > /dev/kmsg 2>&1
+    [ -x /usr/sbin/sshdrun ] && [ -x /usr/sbin/dropbear ] && /usr/sbin/sshdrun &
+    echo "S60dropbear: sshdrun pid=$(pidof sshdrun)" > /dev/kmsg
+    ;;
+  stop) kill "$(pidof sshdrun)" 2>/dev/null ;;
+esac
+exit 0

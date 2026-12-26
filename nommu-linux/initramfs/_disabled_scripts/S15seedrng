@@ -1,0 +1,6 @@
+#!/bin/sh
+# Kickstart the kernel crng early so getrandom(2) never blocks (before network+SSH).
+case "$1" in
+  start) [ -x /usr/sbin/p4seedrng ] && /usr/sbin/p4seedrng ;;
+esac
+exit 0

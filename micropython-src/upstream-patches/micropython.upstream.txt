@@ -1,0 +1,4 @@
+origin: https://github.com/micropython/micropython.git
+commit: 483a622c44df09ef52c32381fddf0a32d605b9fd
+describe: 483a622
+untracked (separat kopiert, s. gleichnamiger Ordner):

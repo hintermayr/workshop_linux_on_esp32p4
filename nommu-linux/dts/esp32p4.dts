@@ -1,0 +1,81 @@
+/dts-v1/;
+
+/*
+ * Device-Tree-SKELETT für ESP32-P4 NoMMU-Linux.
+ *
+ *  !!! UNVOLLSTÄNDIG / NICHT BOOTFÄHIG !!!
+ *
+ * Die kritischen Knoten (Interrupt-Controller, Timer) können hier nicht
+ * korrekt stehen, weil der P4 KEINEN PLIC und KEINEN CLINT hat. Beide
+ * brauchen zuerst neue Kernel-Treiber (siehe README, Blocker 2 und 3).
+ * Die "compatible"-Strings "esp,*" existieren im Kernel noch nicht.
+ */
+
+/ {
+	#address-cells = <1>;
+	#size-cells = <1>;
+	compatible = "waveshare,esp32p4-devkit", "espressif,esp32p4";
+	model = "Waveshare ESP32-P4 Module DevKit";
+
+	chosen {
+		/* earlycon über den neuen esp32_uart_early-Treiber (UART0 @ 0x500CA000) */
+		stdout-path = &uart0;
+		bootargs = "earlycon=esp32uart,mmio32,0x500ca000,115200n8 console=ttyS0 root=/dev/ram0 rw";
+	};
+
+	cpus {
+		#address-cells = <1>;
+		#size-cells = <0>;
+		timebase-frequency = <40000000>; /* SYSTIMER-Takt – ANNAHME, prüfen */
+
+		cpu0: cpu@0 {
+			device_type = "cpu";
+			reg = <0>;
+			compatible = "espressif,hp-core", "riscv";
+			riscv,isa = "rv32imafc";
+			mmu-type = "riscv,none";      /* NoMMU */
+			status = "okay";
+
+			cpu0_intc: interrupt-controller {
+				#interrupt-cells = <1>;
+				compatible = "riscv,cpu-intc";
+				interrupt-controller;
+			};
+		};
+	};
+
+	/*
+	 * Nutzbarer Arbeitsspeicher = externes PSRAM (Waveshare-Modul: 32 MB).
+	 * Basisadresse/Größe hängen vom Cache-/Adress-Mapping-Setup des Boot-Shims
+	 * ab und sind hier PLATZHALTER.
+	 */
+	memory@48000000 {
+		device_type = "memory";
+		reg = <0x48000000 0x02000000>; /* 32 MB – PLATZHALTER, verifizieren */
+	};
+
+	soc {
+		#address-cells = <1>;
+		#size-cells = <1>;
+		compatible = "simple-bus";
+		ranges;
+
+		/*
+		 * UART0 — nutzbar vom neuen earlycon-Treiber (drivers/tty/serial/
+		 * esp32_uart_early.c). Für die Vollkonsole + Interrupts fehlt noch
+		 * ein regulärer serial-Treiber; earlycon ist TX-only und gepollt.
+		 */
+		uart0: serial@500ca000 {
+			compatible = "esp,esp32p4-uart";
+			reg = <0x500ca000 0x80>;
+			/* interrupts = <...>;  -> erst mit Interrupt-Matrix-irqchip */
+			clock-frequency = <40000000>; /* XTAL-Quelle, prüfen */
+			status = "okay";
+		};
+
+		/*
+		 * TODO: intmatrix (irqchip), systimer (clocksource).
+		 * Erst einbaubar, wenn die zugehörigen Treiber existieren (Blocker 2/3).
+		 */
+	};
+};
