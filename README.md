@@ -12,10 +12,15 @@ seine Konsole auf einem 7"-MIPI-DSI-Panel zeigt, bedienbar über eine
 Touch-Bildschirmtastatur. Daneben drei Vergleichsvarianten: ESP-IDF/FreeRTOS,
 Apache NuttX und MicroPython.
 
+Wer Linux an diesem Board von Grund auf lernen will, beginnt im
+[`workshop/`](workshop/): zehn Lektionen mit Übungen, von der Shell bis zu
+eigenen Skripten.
+
 ## Inhalt
 
 | Ordner | Was |
 |---|---|
+| [`workshop/`](workshop/) | Linux-Grundlagen-Workshop: 10 Lektionen mit Übungen, nutzt das Board als Lernumgebung |
 | [`nommu-linux/`](nommu-linux/) | Variante „natives NoMMU-Linux": eigener Code, Konfigurationen, Patches |
 | `nommu-linux/upstream-patches/` | Patches gegen Linux 6.12, Buildroot 2026.02.3 und esp-hosted-mcu + die passenden `.config`-Dateien ([Anleitung](nommu-linux/upstream-patches/README.md)) |
 | `nommu-linux/kernel/` | Portierungsnotizen, QEMU-Config |

@@ -48,6 +48,9 @@ if [ "$FULL" = 1 ]; then
   $RS "${GX[@]}" --exclude '*.aux' --exclude '*.toc' --exclude '*.out' "$SRC/book/" "$DST/book/"
 fi
 
+# ---------------------------------------------------------------- Workshop (Linux-Grundlagen + Übungen)
+$RS "${GX[@]}" "$SRC/workshop/" "$DST/workshop/"
+
 # ---------------------------------------------------------------- nommu-linux (eigener Code)
 $RS "${GX[@]}" \
     --exclude '_buildroot/' --exclude 'esp_hosted/' --exclude 'esp-hosted-mcu-src' \

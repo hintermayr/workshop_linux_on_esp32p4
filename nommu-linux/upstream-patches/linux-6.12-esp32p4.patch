@@ -283,8 +283,8 @@ diff -ruN a/arch/riscv/kernel/asm-offsets.c b/arch/riscv/kernel/asm-offsets.c
  
  	OFFSET(SUSPEND_CONTEXT_REGS, suspend_context, regs);
  
-Binärdateien /tmp/tmp.P2x4nB14Yo/linux-6.12/arch/riscv/kernel/compat_vdso/compat_vdso.so und /home/mammut/C_programs/native_linux_esp32-p4/nommu-linux/kernel/linux-6.12/arch/riscv/kernel/compat_vdso/compat_vdso.so sind verschieden.
-Binärdateien /tmp/tmp.P2x4nB14Yo/linux-6.12/arch/riscv/kernel/compat_vdso/compat_vdso.so.dbg und /home/mammut/C_programs/native_linux_esp32-p4/nommu-linux/kernel/linux-6.12/arch/riscv/kernel/compat_vdso/compat_vdso.so.dbg sind verschieden.
+Binärdateien /tmp/tmp.IFExdNciAk/linux-6.12/arch/riscv/kernel/compat_vdso/compat_vdso.so und /home/mammut/C_programs/native_linux_esp32-p4/nommu-linux/kernel/linux-6.12/arch/riscv/kernel/compat_vdso/compat_vdso.so sind verschieden.
+Binärdateien /tmp/tmp.IFExdNciAk/linux-6.12/arch/riscv/kernel/compat_vdso/compat_vdso.so.dbg und /home/mammut/C_programs/native_linux_esp32-p4/nommu-linux/kernel/linux-6.12/arch/riscv/kernel/compat_vdso/compat_vdso.so.dbg sind verschieden.
 diff -ruN a/arch/riscv/kernel/entry.S b/arch/riscv/kernel/entry.S
 --- a/arch/riscv/kernel/entry.S
 +++ b/arch/riscv/kernel/entry.S
@@ -799,8 +799,8 @@ diff -ruN a/arch/riscv/kernel/traps.c b/arch/riscv/kernel/traps.c
  
  		if (handle_misaligned_store(regs))
  			do_trap_error(regs, SIGBUS, BUS_ADRALN, regs->epc,
-Binärdateien /tmp/tmp.P2x4nB14Yo/linux-6.12/arch/riscv/kernel/vdso/vdso.so und /home/mammut/C_programs/native_linux_esp32-p4/nommu-linux/kernel/linux-6.12/arch/riscv/kernel/vdso/vdso.so sind verschieden.
-Binärdateien /tmp/tmp.P2x4nB14Yo/linux-6.12/arch/riscv/kernel/vdso/vdso.so.dbg und /home/mammut/C_programs/native_linux_esp32-p4/nommu-linux/kernel/linux-6.12/arch/riscv/kernel/vdso/vdso.so.dbg sind verschieden.
+Binärdateien /tmp/tmp.IFExdNciAk/linux-6.12/arch/riscv/kernel/vdso/vdso.so und /home/mammut/C_programs/native_linux_esp32-p4/nommu-linux/kernel/linux-6.12/arch/riscv/kernel/vdso/vdso.so sind verschieden.
+Binärdateien /tmp/tmp.IFExdNciAk/linux-6.12/arch/riscv/kernel/vdso/vdso.so.dbg und /home/mammut/C_programs/native_linux_esp32-p4/nommu-linux/kernel/linux-6.12/arch/riscv/kernel/vdso/vdso.so.dbg sind verschieden.
 diff -ruN a/arch/riscv/mm/esp32p4-dma.c b/arch/riscv/mm/esp32p4-dma.c
 --- a/arch/riscv/mm/esp32p4-dma.c
 +++ b/arch/riscv/mm/esp32p4-dma.c
@@ -958,8 +958,8 @@ diff -ruN a/arch/riscv/mm/Makefile b/arch/riscv/mm/Makefile
  obj-$(CONFIG_RISCV_DMA_NONCOHERENT) += dma-noncoherent.o
  obj-$(CONFIG_RISCV_NONSTANDARD_CACHE_OPS) += cache-ops.o
 +obj-$(CONFIG_ESP32P4_NONCOHERENT) += esp32p4-dma.o
-Binärdateien /tmp/tmp.P2x4nB14Yo/linux-6.12/arch/riscv/purgatory/purgatory.chk und /home/mammut/C_programs/native_linux_esp32-p4/nommu-linux/kernel/linux-6.12/arch/riscv/purgatory/purgatory.chk sind verschieden.
-Binärdateien /tmp/tmp.P2x4nB14Yo/linux-6.12/arch/riscv/purgatory/purgatory.ro und /home/mammut/C_programs/native_linux_esp32-p4/nommu-linux/kernel/linux-6.12/arch/riscv/purgatory/purgatory.ro sind verschieden.
+Binärdateien /tmp/tmp.IFExdNciAk/linux-6.12/arch/riscv/purgatory/purgatory.chk und /home/mammut/C_programs/native_linux_esp32-p4/nommu-linux/kernel/linux-6.12/arch/riscv/purgatory/purgatory.chk sind verschieden.
+Binärdateien /tmp/tmp.IFExdNciAk/linux-6.12/arch/riscv/purgatory/purgatory.ro und /home/mammut/C_programs/native_linux_esp32-p4/nommu-linux/kernel/linux-6.12/arch/riscv/purgatory/purgatory.ro sind verschieden.
 diff -ruN a/drivers/char/mem.c b/drivers/char/mem.c
 --- a/drivers/char/mem.c
 +++ b/drivers/char/mem.c
@@ -12328,7 +12328,7 @@ diff -ruN a/drivers/tty/serial/Makefile b/drivers/tty/serial/Makefile
  obj-$(CONFIG_KGDB_SERIAL_CONSOLE) += kgdboc.o
  obj-$(CONFIG_SERIAL_NUVOTON_MA35D1) += ma35d1_serial.o
 +obj-$(CONFIG_SERIAL_ESP32_USJ)		+= esp32_usj_serial.o
-Binärdateien /tmp/tmp.P2x4nB14Yo/linux-6.12/drivers/tty/vt/conmakehash und /home/mammut/C_programs/native_linux_esp32-p4/nommu-linux/kernel/linux-6.12/drivers/tty/vt/conmakehash sind verschieden.
+Binärdateien /tmp/tmp.IFExdNciAk/linux-6.12/drivers/tty/vt/conmakehash und /home/mammut/C_programs/native_linux_esp32-p4/nommu-linux/kernel/linux-6.12/drivers/tty/vt/conmakehash sind verschieden.
 diff -ruN a/drivers/tty/vt/consolemap_deftbl.c b/drivers/tty/vt/consolemap_deftbl.c
 --- a/drivers/tty/vt/consolemap_deftbl.c
 +++ b/drivers/tty/vt/consolemap_deftbl.c
@@ -16259,5 +16259,5 @@ diff -ruN a/lib/crc32table.h b/lib/crc32table.h
 +tole(0xe54c35a1L), tole(0xac704886L), tole(0x7734cfefL), tole(0x3e08b2c8L), 
 +tole(0xc451b7ccL), tole(0x8d6dcaebL), tole(0x56294d82L), tole(0x1f1530a5L)},
 +};
-Binärdateien /tmp/tmp.P2x4nB14Yo/linux-6.12/lib/gen_crc32table und /home/mammut/C_programs/native_linux_esp32-p4/nommu-linux/kernel/linux-6.12/lib/gen_crc32table sind verschieden.
-Binärdateien /tmp/tmp.P2x4nB14Yo/linux-6.12/usr/initramfs_inc_data und /home/mammut/C_programs/native_linux_esp32-p4/nommu-linux/kernel/linux-6.12/usr/initramfs_inc_data sind verschieden.
+Binärdateien /tmp/tmp.IFExdNciAk/linux-6.12/lib/gen_crc32table und /home/mammut/C_programs/native_linux_esp32-p4/nommu-linux/kernel/linux-6.12/lib/gen_crc32table sind verschieden.
+Binärdateien /tmp/tmp.IFExdNciAk/linux-6.12/usr/initramfs_inc_data und /home/mammut/C_programs/native_linux_esp32-p4/nommu-linux/kernel/linux-6.12/usr/initramfs_inc_data sind verschieden.
