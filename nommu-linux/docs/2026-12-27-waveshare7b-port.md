@@ -1,10 +1,11 @@
 # Dual-Board: NoMMU-Linux auf Guition JC1060P470C **und** Waveshare ESP32-P4-WIFI6-Touch-LCD-7B
 
 Stand 2026-12-27. Ziel (Nutzer): „das Linux soll auf beiden Boards laufen."
-Ergebnis dieser Sitzung: **ein Kernel-Image für beide Boards**, die Board-Wahl
-steckt allein im kleinen DTB (DSI-Knoten-`compatible`). Guition ist getestet und
-unverändert; der Waveshare-Pfad ist implementiert und baut, **aber am Glas noch
-nicht validiert** (braucht einen Kaltstart auf dem Waveshare-Board).
+Ergebnis: **ein Kernel-Image für beide Boards**, die Board-Wahl steckt allein im
+kleinen DTB (DSI-Knoten-`compatible`). Guition ist getestet und unverändert; der
+Waveshare-Pfad ist **am Glas validiert** — Display (Login + osk, ohne Flackern)
+**und** Touch (GT911, osk per Finger bedienbar) auf dem echten 7B-Board bestätigt
+(2026-12-27). Der letzte Blocker war der Touch-Reset auf **GPIO23** (siehe unten).
 
 ## Warum das klein ist: die Boards sind fast identisch
 
@@ -14,8 +15,10 @@ auf beiden Boards (also kein Code-Unterschied nötig):
 
 - **C6-WLAN über SDIO**: CLK=18, CMD=19, D0-3=14/15/16/17, C6-Reset=54 aktiv-high.
   → `S12wifi` + esp_hosted-Treiber unverändert.
-- **Touch GT911**: I2C SCL=8, SDA=7, Adressen 0x5D/0x14, RST/INT **nicht** am P4
-  (NC). → `esp32p4-gt911`-Bitbang-Treiber unverändert.
+- **Touch GT911**: I2C SCL=8, SDA=7, Adressen 0x5D/0x14 — identisch. **Aber der
+  Touch-Reset unterscheidet sich** (das BSP labelt ihn irreführend als NC, siehe
+  „Touch-Reset" unten): Guition fährt ohne getriebenen Reset, der Waveshare
+  braucht einen aktiv getriebenen Reset-Puls auf **GPIO23**.
 - **DSI-PHY-LDO**: Kanal 3, 2500 mV. → unverändert.
 - **Chip** ESP32-P4 Rev v1.3, 32 MB PSRAM, 32 MB Flash.
 
@@ -73,19 +76,50 @@ Write, `dsi_cmd_write` mit n=0):
 - `flash-all.sh`: neuer Schalter `--board guition|waveshare7b` (wählt den DTB;
   dasselbe Image). Beispiel: `./flash-all.sh --kernel-only --board waveshare7b`.
 
-## Offen: Hardware-Validierung (Waveshare)
+## Touch-Reset: GPIO23 (der entscheidende Waveshare-Fund)
 
-Der Waveshare-Pfad ist nicht am Panel bewiesen. Nötig, wenn das Waveshare-Board
-angesteckt ist (DSI-PLL rastet nur bei echtem Kaltstart):
+Das Display lief sofort nach den DSI-Fixes, **der Touch zunächst nicht**: Der
+GT911 meldete sich zwar auf I2C (0x5D, Produkt-ID „911", 1024×600), lieferte aber
+**0 Kontakte**. Ursache aus dem **echten Board-Schaltplan** (`files.waveshare.com/
+wiki/ESP32-P4-WIFI6-Touch-LCD-7B/…pdf`, Netze per `pdftotext -bbox` + gerenderten
+Ausschnitten verfolgt):
 
-1. `./flash-all.sh --kernel-only --board waveshare7b`, dann Board kalt starten.
-2. Erwartung im Log: „board: EK79007 …", „PHY PLL locked" (Status mit Bit0=1),
-   „panel init sequence sent (9 commands)", „scanout underrun_raw=0", fbcon
-   „switching to colour frame buffer device 128x37".
-3. Am Glas: Login-Prompt sichtbar, Touch tippt. Falls Bild verschoben →
-   VID-HLINE/HSA/HBP nachziehen (dieselbe Klasse Bug wie der 512-px-Versatz auf
-   dem Guition, siehe Buch/Memory). Falls schwarz trotz PLL-Lock → EK79007-Init
-   (LP-Modus steht schon global) bzw. Backlight-GPIO 32 prüfen.
+| Netz | P4-Pin | Hinweis |
+|---|---|---|
+| ESP_I2C_SDA / SCL | GPIO7 / GPIO8 | gemeinsamer I2C-Bus |
+| BL_CTRL (Backlight) | GPIO32 | über 0R R48 |
+| RESET_LCD | GPIO33 | über 0R R42 |
+| **RESET_TP (Touch-Reset)** | **GPIO23** | über 0R R54 |
+| **INT_TP** | **(kein P4-Pin)** | nur Pull R65/C73 → Adresse latcht 0x5D |
 
-Touch und WLAN sollten ohne Änderung laufen (identische Pins). Falls der
-Waveshare-Touch doch anders reagiert: GT911 ist derselbe Chip, gleiche Adressen.
+Das BSP (`BSP_LCD_TOUCH_RST = GPIO_NUM_NC`) ist also **falsch** — der Touch-Reset
+hängt physisch an **GPIO23**. Weil unser Treiber GPIO23 nie trieb, blieb der
+GT911 (nahe) im Reset: per I2C lebendig, aber Scan-Engine aus. (GPIO21/22 sind
+auf diesem Board **CAN**, kein Touch.)
+
+**Fix in `drivers/input/touchscreen/esp32p4-gt911.c`** (board-gated per
+`of_machine_is_compatible("waveshare,esp32p4-wifi6-touch-lcd-7b")`, Guition
+unangetastet):
+- `gt911_hw_reset()`: aktiv-low Reset-Puls auf GPIO23 (low 12 ms → high → 120 ms
+  Firmware-Boot). INT bleibt unberührt (fester Board-Pull → 0x5D).
+- `gt911_poll()`: X/Y **gespiegelt** (`x_max-x`, `y_max-y`) — das BSP setzt
+  `mirror_x=1, mirror_y=1`, sonst landen osk-Tasten an der falschen Stelle.
+
+## Hardware-Validierung (Waveshare) — ERLEDIGT (2026-12-27)
+
+Auf dem angesteckten Waveshare-7B kalt gestartet, Nutzer bestätigt:
+- **Display**: „es kommt der Login und das osk, dauerhaft ohne Flackern."
+- **Touch**: „kalt gestartet, Touch geht" — osk-Tasten tippen am Login-Prompt.
+
+Reproduzieren (DSI-PLL rastet nur bei echtem Kaltstart, USB ab/an):
+1. `./flash-all.sh --kernel-only --board waveshare7b`, dann Board **kalt** starten.
+2. Log-Erwartung: „board: EK79007 …", „PHY PLL locked" (Bit0=1), „panel init
+   sequence sent (9 commands)", „post-video DISPON sent", „scanout
+   underrun_raw=0", fbcon „switching to colour frame buffer device 128x37",
+   GT911 „product_id … ('911') … addr=0x5d" + „detected: 1024x600 touch area".
+3. Am Glas: Login + osk sichtbar, Touch tippt. Hinweise, falls etwas abweicht:
+   Bild verschoben → VID-HLINE/HSA/HBP nachziehen; schwarz trotz PLL-Lock →
+   EK79007-Init bzw. Backlight-GPIO 32; Touch „0 Kontakte" → GPIO23-Reset-Puls
+   bzw. `is_ws`-Erkennung prüfen.
+
+WLAN (C6/SDIO) läuft unverändert (identische Pins).

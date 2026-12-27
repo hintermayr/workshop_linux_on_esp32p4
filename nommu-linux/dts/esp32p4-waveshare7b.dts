@@ -27,7 +27,7 @@
 	chosen {
 		/* earlycon on USB-Serial-JTAG (EP1 FIFO @ 0x500d2000); keep it as the
 		 * console since no real tty driver exists yet. */
-		bootargs = "earlycon=esp32usj,mmio32,0x500d2000 keep_bootcon console=ttyUSJ0 ignore_loglevel";
+		bootargs = "earlycon=esp32uart,mmio32,0x500ca000,115200n8 keep_bootcon console=ttyUSJ0 ignore_loglevel";
 	};
 
 	cpus {

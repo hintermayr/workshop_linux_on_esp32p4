@@ -283,8 +283,8 @@ diff -ruN a/arch/riscv/kernel/asm-offsets.c b/arch/riscv/kernel/asm-offsets.c
  
  	OFFSET(SUSPEND_CONTEXT_REGS, suspend_context, regs);
  
-Binärdateien /tmp/tmp.sWFBbjjAF2/linux-6.12/arch/riscv/kernel/compat_vdso/compat_vdso.so und /home/mammut/C_programs/native_linux_esp32-p4/nommu-linux/kernel/linux-6.12/arch/riscv/kernel/compat_vdso/compat_vdso.so sind verschieden.
-Binärdateien /tmp/tmp.sWFBbjjAF2/linux-6.12/arch/riscv/kernel/compat_vdso/compat_vdso.so.dbg und /home/mammut/C_programs/native_linux_esp32-p4/nommu-linux/kernel/linux-6.12/arch/riscv/kernel/compat_vdso/compat_vdso.so.dbg sind verschieden.
+Binärdateien /tmp/tmp.oG70ndKXKR/linux-6.12/arch/riscv/kernel/compat_vdso/compat_vdso.so und /home/mammut/C_programs/native_linux_esp32-p4/nommu-linux/kernel/linux-6.12/arch/riscv/kernel/compat_vdso/compat_vdso.so sind verschieden.
+Binärdateien /tmp/tmp.oG70ndKXKR/linux-6.12/arch/riscv/kernel/compat_vdso/compat_vdso.so.dbg und /home/mammut/C_programs/native_linux_esp32-p4/nommu-linux/kernel/linux-6.12/arch/riscv/kernel/compat_vdso/compat_vdso.so.dbg sind verschieden.
 diff -ruN a/arch/riscv/kernel/entry.S b/arch/riscv/kernel/entry.S
 --- a/arch/riscv/kernel/entry.S
 +++ b/arch/riscv/kernel/entry.S
@@ -799,8 +799,8 @@ diff -ruN a/arch/riscv/kernel/traps.c b/arch/riscv/kernel/traps.c
  
  		if (handle_misaligned_store(regs))
  			do_trap_error(regs, SIGBUS, BUS_ADRALN, regs->epc,
-Binärdateien /tmp/tmp.sWFBbjjAF2/linux-6.12/arch/riscv/kernel/vdso/vdso.so und /home/mammut/C_programs/native_linux_esp32-p4/nommu-linux/kernel/linux-6.12/arch/riscv/kernel/vdso/vdso.so sind verschieden.
-Binärdateien /tmp/tmp.sWFBbjjAF2/linux-6.12/arch/riscv/kernel/vdso/vdso.so.dbg und /home/mammut/C_programs/native_linux_esp32-p4/nommu-linux/kernel/linux-6.12/arch/riscv/kernel/vdso/vdso.so.dbg sind verschieden.
+Binärdateien /tmp/tmp.oG70ndKXKR/linux-6.12/arch/riscv/kernel/vdso/vdso.so und /home/mammut/C_programs/native_linux_esp32-p4/nommu-linux/kernel/linux-6.12/arch/riscv/kernel/vdso/vdso.so sind verschieden.
+Binärdateien /tmp/tmp.oG70ndKXKR/linux-6.12/arch/riscv/kernel/vdso/vdso.so.dbg und /home/mammut/C_programs/native_linux_esp32-p4/nommu-linux/kernel/linux-6.12/arch/riscv/kernel/vdso/vdso.so.dbg sind verschieden.
 diff -ruN a/arch/riscv/mm/esp32p4-dma.c b/arch/riscv/mm/esp32p4-dma.c
 --- a/arch/riscv/mm/esp32p4-dma.c
 +++ b/arch/riscv/mm/esp32p4-dma.c
@@ -958,8 +958,8 @@ diff -ruN a/arch/riscv/mm/Makefile b/arch/riscv/mm/Makefile
  obj-$(CONFIG_RISCV_DMA_NONCOHERENT) += dma-noncoherent.o
  obj-$(CONFIG_RISCV_NONSTANDARD_CACHE_OPS) += cache-ops.o
 +obj-$(CONFIG_ESP32P4_NONCOHERENT) += esp32p4-dma.o
-Binärdateien /tmp/tmp.sWFBbjjAF2/linux-6.12/arch/riscv/purgatory/purgatory.chk und /home/mammut/C_programs/native_linux_esp32-p4/nommu-linux/kernel/linux-6.12/arch/riscv/purgatory/purgatory.chk sind verschieden.
-Binärdateien /tmp/tmp.sWFBbjjAF2/linux-6.12/arch/riscv/purgatory/purgatory.ro und /home/mammut/C_programs/native_linux_esp32-p4/nommu-linux/kernel/linux-6.12/arch/riscv/purgatory/purgatory.ro sind verschieden.
+Binärdateien /tmp/tmp.oG70ndKXKR/linux-6.12/arch/riscv/purgatory/purgatory.chk und /home/mammut/C_programs/native_linux_esp32-p4/nommu-linux/kernel/linux-6.12/arch/riscv/purgatory/purgatory.chk sind verschieden.
+Binärdateien /tmp/tmp.oG70ndKXKR/linux-6.12/arch/riscv/purgatory/purgatory.ro und /home/mammut/C_programs/native_linux_esp32-p4/nommu-linux/kernel/linux-6.12/arch/riscv/purgatory/purgatory.ro sind verschieden.
 diff -ruN a/drivers/char/mem.c b/drivers/char/mem.c
 --- a/drivers/char/mem.c
 +++ b/drivers/char/mem.c
@@ -1344,7 +1344,7 @@ diff -ruN a/drivers/clocksource/timer-esp32p4-systimer.c b/drivers/clocksource/t
 diff -ruN a/drivers/input/touchscreen/esp32p4-gt911.c b/drivers/input/touchscreen/esp32p4-gt911.c
 --- a/drivers/input/touchscreen/esp32p4-gt911.c
 +++ b/drivers/input/touchscreen/esp32p4-gt911.c
-@@ -0,0 +1,406 @@
+@@ -0,0 +1,469 @@
 +// SPDX-License-Identifier: GPL-2.0
 +/*
 + * ESP32-P4 Goodix GT911 capacitive touch driver (self-contained, polling).
@@ -1398,6 +1398,7 @@ diff -ruN a/drivers/input/touchscreen/esp32p4-gt911.c b/drivers/input/touchscree
 + */
 +#define PIN_SCL			8
 +#define PIN_SDA			7
++#define PIN_TP_RST_WS		23		/* Waveshare 7B: GT911 RESET_TP (active low) */
 +#define GT911_ADDR		0x5d		/* default addr if the probe finds it */
 +
 +/* ---- GT911 registers (16-bit, big-endian on the wire) ------------------ */
@@ -1424,6 +1425,7 @@ diff -ruN a/drivers/input/touchscreen/esp32p4-gt911.c b/drivers/input/touchscree
 +	u16			y_max;
 +	u8			addr;		/* I2C 7-bit address (0x5d or 0x14) */
 +	bool			down;		/* last reported contact state */
++	bool			is_ws;		/* Waveshare 7B: drive GPIO23 reset + mirror XY */
 +};
 +
 +/* ---- bit-bang I2C over the GPIO matrix --------------------------------- */
@@ -1444,6 +1446,12 @@ diff -ruN a/drivers/input/touchscreen/esp32p4-gt911.c b/drivers/input/touchscree
 +{
 +	writel(BIT(gpio), t->gpio + GPIO_OUT_W1TC);
 +	writel(BIT(gpio), t->gpio + GPIO_ENABLE_W1TS);	/* output low */
++}
++
++static void pin_drive_high(struct esp32p4_gt911 *t, unsigned int gpio)
++{
++	writel(BIT(gpio), t->gpio + GPIO_OUT_W1TS);
++	writel(BIT(gpio), t->gpio + GPIO_ENABLE_W1TS);	/* output high */
 +}
 +
 +static void pin_release(struct esp32p4_gt911 *t, unsigned int gpio)
@@ -1573,6 +1581,38 @@ diff -ruN a/drivers/input/touchscreen/esp32p4-gt911.c b/drivers/input/touchscree
 +	return ret;
 +}
 +
++/* Re-send the controller's own configuration with the Config_Fresh bit set, to
++ * force the GT911 to (re)start its touch-scan engine.  On the Waveshare 7B the
++ * GT911 reset is tied to the LCD reset (GPIO33) and INT is not wired to the P4,
++ * so after the shared reset the chip often answers on I2C but never starts
++ * scanning ("alive, 0 contacts").  Reading its config (186 bytes @0x8047),
++ * recomputing the 8-bit checksum, setting Config_Fresh and writing it back is
++ * the mainline-goodix way to kick it into scanning without touching RST/INT. */
++#define GT_CFG_REG	0x8047
++#define GT_CFG_LEN	186		/* 0x8047 .. 0x8100 inclusive */
++static int gt911_refresh_config(struct esp32p4_gt911 *t)
++{
++	u8 cfg[GT_CFG_LEN];
++	int i, ret;
++	u8 sum = 0;
++
++	ret = gt911_read(t, GT_CFG_REG, cfg, GT_CFG_LEN);
++	if (ret)
++		return ret;
++	/* checksum over cfg[0..183], two's complement, stored at cfg[184];
++	 * cfg[185] = Config_Fresh = 1 */
++	for (i = 0; i < GT_CFG_LEN - 2; i++)
++		sum += cfg[i];
++	cfg[GT_CFG_LEN - 2] = (u8)(~sum + 1);
++	cfg[GT_CFG_LEN - 1] = 1;
++	ret = gt911_write(t, GT_CFG_REG, cfg, GT_CFG_LEN);
++	if (ret)
++		return ret;
++	msleep(100);
++	dev_info(t->dev, "GT911 config refreshed (fresh bit set) to restart scan\n");
++	return 0;
++}
++
 +static int gt911_clear_status(struct esp32p4_gt911 *t)
 +{
 +	u8 z = 0;
@@ -1587,15 +1627,29 @@ diff -ruN a/drivers/input/touchscreen/esp32p4-gt911.c b/drivers/input/touchscree
 + */
 +static void gt911_hw_reset(struct esp32p4_gt911 *t)
 +{
-+	/* On this board (Guition JC1060P470C) the GT911 RST and INT are NOT wired
-+	 * to the P4 (vendor BSP: BSP_LCD_TOUCH_RST/INT = GPIO_NUM_NC).  The panel
-+	 * has its own power-on reset and address-latch resistors, and the vendor
-+	 * firmware never drives these lines.  Driving GPIO21/22 and running a
-+	 * software reset de-initialised the touch scan (chip alive on I2C but
-+	 * reporting 0 contacts forever).  So: leave RST/INT completely untouched
-+	 * and just allow the chip's own boot to settle.
++	/* Guition JC1060P470C: the GT911 RST/INT are NOT wired to the P4 (vendor
++	 * BSP: BSP_LCD_TOUCH_RST/INT = GPIO_NUM_NC).  The panel has its own
++	 * power-on reset and address-latch resistors, and driving GPIO21/22 (which
++	 * are CAN, not touch, on this board anyway) only de-initialised the scan.
++	 * So leave the lines untouched and let the chip's own boot settle.
++	 *
++	 * Waveshare ESP32-P4-WIFI6-Touch-LCD-7B: the board schematic wires the
++	 * touch reset net RESET_TP to GPIO23 (through 0R R54); INT_TP has only a
++	 * board pull (R65/C73) and does not reach the P4, so it latches address
++	 * 0x5D.  The vendor BSP mislabels touch RST as NC, so nothing ever
++	 * deasserts GPIO23 and the GT911 stays in (or near) reset -> it answers on
++	 * I2C but never starts its scan engine (0 contacts).  Drive a clean
++	 * active-low reset pulse on GPIO23 so the controller boots and scans.
 +	 */
-+	msleep(60);
++	if (t->is_ws) {
++		pin_pad_init(t, PIN_TP_RST_WS);
++		pin_drive_low(t, PIN_TP_RST_WS);	/* assert reset (active low) */
++		msleep(12);
++		pin_drive_high(t, PIN_TP_RST_WS);	/* release reset             */
++		msleep(120);				/* firmware boot + scan start  */
++	} else {
++		msleep(60);
++	}
 +}
 +
 +/* ---- touch polling ----------------------------------------------------- */
@@ -1617,6 +1671,12 @@ diff -ruN a/drivers/input/touchscreen/esp32p4-gt911.c b/drivers/input/touchscree
 +		/* contact 1 at 0x8150: x_lo,x_hi,y_lo,y_hi,w_lo,w_hi (all LE) */
 +		x = pt[0] | (pt[1] << 8);
 +		y = pt[2] | (pt[3] << 8);
++		if (t->is_ws) {			/* Waveshare 7B: BSP mirror_x=1, mirror_y=1 */
++			x = t->x_max - x;
++			y = t->y_max - y;
++			if (x < 0) x = 0;
++			if (y < 0) y = 0;
++		}
 +		if (x > t->x_max) x = t->x_max;
 +		if (y > t->y_max) y = t->y_max;
 +		input_report_abs(t->input, ABS_X, x);
@@ -1646,6 +1706,7 @@ diff -ruN a/drivers/input/touchscreen/esp32p4-gt911.c b/drivers/input/touchscree
 +	if (!t)
 +		return -ENOMEM;
 +	t->dev = dev;
++	t->is_ws = of_machine_is_compatible("waveshare,esp32p4-wifi6-touch-lcd-7b");
 +
 +	t->gpio  = devm_ioremap(dev, GPIO_BASE, 0x800);
 +	t->iomux = devm_ioremap(dev, IOMUX_BASE, 0x100);
@@ -1694,9 +1755,11 @@ diff -ruN a/drivers/input/touchscreen/esp32p4-gt911.c b/drivers/input/touchscree
 +	if (!t->x_max || t->x_max > 4095) t->x_max = 1024;
 +	if (!t->y_max || t->y_max > 4095) t->y_max = 600;
 +
-+	/* force normal coordinate-reading mode (0x8040 command = 0) in case the
-+	 * controller came up in sleep/standby, then clear any pending buffer.
++	/* Kick the scan engine: re-send config with Config_Fresh (needed on the
++	 * Waveshare 7B, where the shared reset leaves the chip not scanning), then
++	 * force normal coordinate-reading mode (0x8040 = 0) and clear the buffer.
 +	 */
++	gt911_refresh_config(t);
 +	{
 +		u8 cmd = 0;
 +
@@ -12328,7 +12391,7 @@ diff -ruN a/drivers/tty/serial/Makefile b/drivers/tty/serial/Makefile
  obj-$(CONFIG_KGDB_SERIAL_CONSOLE) += kgdboc.o
  obj-$(CONFIG_SERIAL_NUVOTON_MA35D1) += ma35d1_serial.o
 +obj-$(CONFIG_SERIAL_ESP32_USJ)		+= esp32_usj_serial.o
-Binärdateien /tmp/tmp.sWFBbjjAF2/linux-6.12/drivers/tty/vt/conmakehash und /home/mammut/C_programs/native_linux_esp32-p4/nommu-linux/kernel/linux-6.12/drivers/tty/vt/conmakehash sind verschieden.
+Binärdateien /tmp/tmp.oG70ndKXKR/linux-6.12/drivers/tty/vt/conmakehash und /home/mammut/C_programs/native_linux_esp32-p4/nommu-linux/kernel/linux-6.12/drivers/tty/vt/conmakehash sind verschieden.
 diff -ruN a/drivers/tty/vt/consolemap_deftbl.c b/drivers/tty/vt/consolemap_deftbl.c
 --- a/drivers/tty/vt/consolemap_deftbl.c
 +++ b/drivers/tty/vt/consolemap_deftbl.c
@@ -12803,7 +12866,7 @@ diff -ruN a/drivers/usb/dwc2/platform.c b/drivers/usb/dwc2/platform.c
 diff -ruN a/drivers/video/fbdev/esp32p4-dsi.c b/drivers/video/fbdev/esp32p4-dsi.c
 --- a/drivers/video/fbdev/esp32p4-dsi.c
 +++ b/drivers/video/fbdev/esp32p4-dsi.c
-@@ -0,0 +1,1118 @@
+@@ -0,0 +1,1175 @@
 +// SPDX-License-Identifier: GPL-2.0
 +/*
 + * ESP32-P4 MIPI-DSI bring-up driver, 1024x600, for two boards selected by the
@@ -12891,7 +12954,10 @@ diff -ruN a/drivers/video/fbdev/esp32p4-dsi.c b/drivers/video/fbdev/esp32p4-dsi.
 +/* ---- GPIO (direct register, GPIOLIB is off in this kernel) -------------- */
 +#define GPIO_OUT_W1TS		0x08
 +#define GPIO_OUT_W1TC		0x0c
++#define GPIO_OUT1_W1TS		0x14	/* GPIO32-56 */
++#define GPIO_OUT1_W1TC		0x18
 +#define GPIO_ENABLE_W1TS	0x24
++#define GPIO_ENABLE1_W1TS	0x30	/* GPIO32-56 */
 +#define GPIO_FUNC0_OUT_SEL_CFG	0x558	/* +4*n ; value 256 = drive from GPIO_OUT */
 +#define  GPIO_OUT_SEL_SIMPLE	256
 +#define IOMUX_PAD_GPIO0		0x04	/* +4*n */
@@ -13112,19 +13178,31 @@ diff -ruN a/drivers/video/fbdev/esp32p4-dsi.c b/drivers/video/fbdev/esp32p4-dsi.
 +}
 +
 +/* ---- GPIO (direct register) -------------------------------------------- */
++/* GPIO0-31 live in the OUT/ENABLE registers; GPIO32-56 in the separate OUT1/
++ * ENABLE1 bank (and BIT(gpio) for gpio>=32 is undefined on this 32-bit build).
++ * The Waveshare 7B uses GPIO32 (backlight) and GPIO33 (panel reset), so the
++ * second bank must be addressed or reset/backlight silently do nothing. */
++static void gpio_set(struct esp32p4_dsi *d, unsigned int gpio, int level)
++{
++	if (gpio < 32)
++		writel(BIT(gpio),
++		       d->gpio + (level ? GPIO_OUT_W1TS : GPIO_OUT_W1TC));
++	else
++		writel(BIT(gpio - 32),
++		       d->gpio + (level ? GPIO_OUT1_W1TS : GPIO_OUT1_W1TC));
++}
++
 +static void gpio_output(struct esp32p4_dsi *d, unsigned int gpio, int level)
 +{
 +	writel(IOMUX_MCU_SEL_GPIO | IOMUX_FUN_DRV_2,
 +	       d->iomux + IOMUX_PAD_GPIO0 + gpio * 4);
 +	writel(GPIO_OUT_SEL_SIMPLE,
 +	       d->gpio + GPIO_FUNC0_OUT_SEL_CFG + gpio * 4);
-+	writel(BIT(gpio), d->gpio + GPIO_ENABLE_W1TS);
-+	writel(BIT(gpio), d->gpio + (level ? GPIO_OUT_W1TS : GPIO_OUT_W1TC));
-+}
-+
-+static void gpio_set(struct esp32p4_dsi *d, unsigned int gpio, int level)
-+{
-+	writel(BIT(gpio), d->gpio + (level ? GPIO_OUT_W1TS : GPIO_OUT_W1TC));
++	if (gpio < 32)
++		writel(BIT(gpio), d->gpio + GPIO_ENABLE_W1TS);
++	else
++		writel(BIT(gpio - 32), d->gpio + GPIO_ENABLE1_W1TS);
++	gpio_set(d, gpio, level);
 +}
 +
 +/* ---- DSI-PHY LDO (channel 3) ------------------------------------------- */
@@ -13319,6 +13397,11 @@ diff -ruN a/drivers/video/fbdev/esp32p4-dsi.c b/drivers/video/fbdev/esp32p4-dsi.
 + * parameters (n == 0 -> dsi_cmd_write emits a DCS short write).
 + */
 +static const struct jd_cmd ek79007_init[] = {
++	/* PAD_CONTROL (0xB2): select the DSI lane count on the panel side.
++	 * esp_lcd_ek79007 sends this FIRST, before the vendor sequence; 0x10 = 2
++	 * lanes (0x00 = 4). Without it the panel never locks to the 2-lane stream
++	 * and stays dark (backlight on, no image). */
++	{ 0xB2, 1, { 0x10 }, 0 },
 +	{ 0x80, 1, { 0x8B }, 0 },
 +	{ 0x81, 1, { 0x78 }, 0 },
 +	{ 0x82, 1, { 0x84 }, 0 },
@@ -13327,7 +13410,12 @@ diff -ruN a/drivers/video/fbdev/esp32p4-dsi.c b/drivers/video/fbdev/esp32p4-dsi.
 +	{ 0x85, 1, { 0xE3 }, 0 },
 +	{ 0x86, 1, { 0x88 }, 0 },
 +	{ 0x11, 0, { }, 120 },		/* SLPOUT */
-+	{ 0x29, 0, { }, 50 },		/* DISPON */
++	/* NO DISPON here: the esp_lcd_ek79007 vendor sequence ends at SLPOUT and
++	 * turns the display on only *after* the DPI video stream is running, via
++	 * esp_lcd_panel_disp_on_off() (the Waveshare BSP stresses "you must turn
++	 * on the display explicitly").  Sending 0x29 before video leaves the
++	 * EK79007 in display-off -> black panel despite a healthy DSI link.  We
++	 * send DISPON after video_on() instead (board_cfg.dispon_after_video). */
 +};
 +
 +/* ---- Per-board configuration -------------------------------------------
@@ -13348,8 +13436,24 @@ diff -ruN a/drivers/video/fbdev/esp32p4-dsi.c b/drivers/video/fbdev/esp32p4-dsi.
 +	u16 pll_m, pll_n;
 +	u8 hs_freq_sel;
 +	u16 vid_hsa, vid_hbp, vid_hline, vid_vsa, vid_vbp, vid_vfp;
++	/* DSI_CLKMGR_CFG: (to_clk_division << 8) | tx_esc_clk_division.  The TX
++	 * escape clock (byte_clk / tx_esc_div) drives LP command transmission and
++	 * MUST stay <= 20 MHz, or the panel never receives the DCS init.  byte_clk
++	 * = lane_bit_rate / 8, so this is rate-dependent: Guition 750 Mbps ->
++	 * byte 93.75 MHz, esc_div 5 = 18.75 MHz; Waveshare 1000 Mbps -> byte
++	 * 125 MHz needs esc_div 7 = 17.9 MHz (div 5 would be 25 MHz, out of spec). */
++	u16 clkmgr;
 +	const struct jd_cmd *init;
 +	int init_n;
++	/* Send DCS DISPON (0x29) only AFTER the DPI video stream is running,
++	 * not as part of the pre-video init table.  Needed by the EK79007
++	 * (see ek79007_init); the JD9165 issues DISPON inside its init table. */
++	bool dispon_after_video;
++	/* Backlight enable polarity.  Guition drives bl_gpio active-high.  The
++	 * Waveshare 7B wires the backlight active-low: its BSP drives GPIO32 via
++	 * an LEDC channel with output_invert=1, so 100% brightness = pin LOW.
++	 * Driving it high there turns the backlight OFF -> black panel. */
++	bool bl_active_low;
 +};
 +
 +/* Guition JC1060P470C: JD9165, 2 lanes @ 750 Mbps.  TESTED. */
@@ -13359,6 +13463,7 @@ diff -ruN a/drivers/video/fbdev/esp32p4-dsi.c b/drivers/video/fbdev/esp32p4-dsi.
 +	.pll_m = 75, .pll_n = 2, .hs_freq_sel = 0x19,
 +	.vid_hsa = 82, .vid_hbp = 656, .vid_hline = 5738,
 +	.vid_vsa = 10, .vid_vbp = 23, .vid_vfp = 12,
++	.clkmgr = (9 << 8) | 5,		/* 750 Mbps: esc 18.75 MHz */
 +	.init = jd9165_init, .init_n = ARRAY_SIZE(jd9165_init),
 +};
 +
@@ -13373,7 +13478,10 @@ diff -ruN a/drivers/video/fbdev/esp32p4-dsi.c b/drivers/video/fbdev/esp32p4-dsi.
 +	.pll_m = 100, .pll_n = 2, .hs_freq_sel = 0x2A,
 +	.vid_hsa = 55, .vid_hbp = 875, .vid_hline = 7405,
 +	.vid_vsa = 1, .vid_vbp = 23, .vid_vfp = 12,
++	.clkmgr = (13 << 8) | 7,	/* 1000 Mbps: esc 17.9 MHz (div 5 = 25 MHz, out of spec) */
 +	.init = ek79007_init, .init_n = ARRAY_SIZE(ek79007_init),
++	.dispon_after_video = true,
++	.bl_active_low = true,
 +};
 +
 +static int esp32p4_dsi_panel_init(struct esp32p4_dsi *d)
@@ -13490,7 +13598,7 @@ diff -ruN a/drivers/video/fbdev/esp32p4-dsi.c b/drivers/video/fbdev/esp32p4-dsi.
 +	writel(PHY_TMR_CFG_VAL, h + DSI_PHY_TMR_CFG);
 +	writel(PHY_TMR_LPCLK_VAL, h + DSI_PHY_TMR_LPCLK_CFG);
 +	writel(CRC_RX_EN | ECC_RX_EN | EOTP_TX_EN, h + DSI_PCKHDL_CFG);
-+	writel(CLKMGR_VAL, h + DSI_CLKMGR_CFG);
++	writel(d->bc->clkmgr, h + DSI_CLKMGR_CFG);
 +	writel(6000, h + DSI_PHY_TMR_RD_CFG);		/* max read time */
 +}
 +
@@ -13863,11 +13971,23 @@ diff -ruN a/drivers/video/fbdev/esp32p4-dsi.c b/drivers/video/fbdev/esp32p4-dsi.
 +	rmw(d->brg, BRG_DPI_MISC_CONFIG, 0, BRG_DPI_EN);
 +	writel(BRG_DPI_CONFIG_UPDATE_BIT, d->brg + BRG_DPI_CONFIG_UPDATE);
 +
-+	/* backlight on */
-+	gpio_output(d, d->bc->bl_gpio, 1);
++	/* Panels (EK79007) that require display-on only once the DPI video stream
++	 * is live get their DCS DISPON here, after video_on().  VID_ENABLE_LOW_POWER
++	 * is set, so the host accepts the LP escape command during blanking. */
++	if (d->bc->dispon_after_video) {
++		ret = dsi_cmd_write(d, 0x29, NULL, 0);	/* DISPON */
++		if (ret)
++			dev_warn(dev, "post-video DISPON failed: %d\n", ret);
++		else
++			dev_info(dev, "post-video DISPON sent\n");
++		msleep(50);
++	}
 +
-+	dev_info(dev, "stage-2 done: framebuffer scanout (fb@0x%08x) + backlight on\n",
-+		 FB_PHYS);
++	/* backlight on (polarity per board: Waveshare is active-low) */
++	gpio_output(d, d->bc->bl_gpio, d->bc->bl_active_low ? 0 : 1);
++
++	dev_info(dev, "stage-2 done: framebuffer scanout (fb@0x%08x) + backlight on (gpio%d=%d)\n",
++		 FB_PHYS, d->bc->bl_gpio, d->bc->bl_active_low ? 0 : 1);
 +
 +	/* Clear the whole framebuffer to black before fbcon takes over, so any area
 +	 * fbcon never paints shows black instead of uninitialised PSRAM (~0x07ff
@@ -16332,5 +16452,5 @@ diff -ruN a/lib/crc32table.h b/lib/crc32table.h
 +tole(0xe54c35a1L), tole(0xac704886L), tole(0x7734cfefL), tole(0x3e08b2c8L), 
 +tole(0xc451b7ccL), tole(0x8d6dcaebL), tole(0x56294d82L), tole(0x1f1530a5L)},
 +};
-Binärdateien /tmp/tmp.sWFBbjjAF2/linux-6.12/lib/gen_crc32table und /home/mammut/C_programs/native_linux_esp32-p4/nommu-linux/kernel/linux-6.12/lib/gen_crc32table sind verschieden.
-Binärdateien /tmp/tmp.sWFBbjjAF2/linux-6.12/usr/initramfs_inc_data und /home/mammut/C_programs/native_linux_esp32-p4/nommu-linux/kernel/linux-6.12/usr/initramfs_inc_data sind verschieden.
+Binärdateien /tmp/tmp.oG70ndKXKR/linux-6.12/lib/gen_crc32table und /home/mammut/C_programs/native_linux_esp32-p4/nommu-linux/kernel/linux-6.12/lib/gen_crc32table sind verschieden.
+Binärdateien /tmp/tmp.oG70ndKXKR/linux-6.12/usr/initramfs_inc_data und /home/mammut/C_programs/native_linux_esp32-p4/nommu-linux/kernel/linux-6.12/usr/initramfs_inc_data sind verschieden.
