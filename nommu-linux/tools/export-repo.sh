@@ -13,6 +13,8 @@
 # Aufruf:  tools/export-repo.sh [SRC] [DST]
 #   SRC = Arbeitsbaum (Default: Elternordner dieses Skripts/..)
 #   DST = Export-Baum  (Default: ../workshop_linux_on_esp32p4 neben SRC)
+#   FULL=1  → Vollvariante MIT Buch, Mitschnitten und Logs (privates Repo
+#             linux_on_a_ESP32P4); Default = nur Code (öffentliches Workshop-Repo).
 # Idempotent: DST wird (außer .git/) neu aufgebaut.
 set -euo pipefail
 
@@ -35,9 +37,16 @@ GX=(--exclude 'build/' --exclude 'managed_components/' --exclude 'slave_fw_bin/'
     --exclude '*.bflt' --exclude '*.bin' --exclude '*.cpio' --exclude '*.romfs' --exclude '*.gdb'
     --exclude '*.pcapng' --exclude '*.o' --exclude '*.a' --exclude '*.dtb' --exclude '*.tar' --exclude '*.tar.*'
     --exclude '_backup-*/' --exclude '.vscode/' --exclude 'build-rv32/'
-    --exclude 'captures/' --exclude 'logs/' --exclude '*.log' --exclude 'boot-latest.txt' --exclude 'hw-validate-result.txt' --exclude 'index.html')
+    )
+FULL=${FULL:-0}
+if [ "$FULL" != 1 ]; then
+  GX+=(--exclude 'captures/' --exclude 'logs/' --exclude '*.log' --exclude 'boot-latest.txt' --exclude 'hw-validate-result.txt' --exclude 'index.html')
+fi
 
-# (Buch und Buchquellen bleiben bewusst draußen — Nutzerentscheid 2026-12-26: nur Code.)
+# Buch: nur in der Vollvariante (Workshop-Repo = nur Code, Nutzerentscheid 2026-12-26)
+if [ "$FULL" = 1 ]; then
+  $RS "${GX[@]}" --exclude '*.aux' --exclude '*.toc' --exclude '*.out' "$SRC/book/" "$DST/book/"
+fi
 
 # ---------------------------------------------------------------- nommu-linux (eigener Code)
 $RS "${GX[@]}" \
@@ -107,7 +116,7 @@ sed -i -E 's/^(--- |\+\+\+ )(.*)\t[0-9]{4}-[0-9]{2}-[0-9]{2} [0-9:.]+ [+-][0-9]{
 rm -rf "$DW"
 
 # ---------------------------------------------------------------- Repo-Metadaten (README, .gitignore)
-cp "$SRC/repo-export/README.md" "$DST/README.md"
+if [ "$FULL" = 1 ]; then cp "$SRC/repo-export/README-full.md" "$DST/README.md"; else cp "$SRC/repo-export/README.md" "$DST/README.md"; fi
 cp "$SRC/repo-export/gitignore" "$DST/.gitignore"
 cp "$SRC/repo-export/LICENSE" "$DST/LICENSE"
 cp "$SRC/repo-export/upstream-patches-README.md" "$P/README.md"

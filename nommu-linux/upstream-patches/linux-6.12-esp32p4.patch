@@ -283,8 +283,8 @@ diff -ruN a/arch/riscv/kernel/asm-offsets.c b/arch/riscv/kernel/asm-offsets.c
  
  	OFFSET(SUSPEND_CONTEXT_REGS, suspend_context, regs);
  
-Binärdateien /tmp/tmp.guiad2Bj7B/linux-6.12/arch/riscv/kernel/compat_vdso/compat_vdso.so und /home/mammut/C_programs/native_linux_esp32-p4/nommu-linux/kernel/linux-6.12/arch/riscv/kernel/compat_vdso/compat_vdso.so sind verschieden.
-Binärdateien /tmp/tmp.guiad2Bj7B/linux-6.12/arch/riscv/kernel/compat_vdso/compat_vdso.so.dbg und /home/mammut/C_programs/native_linux_esp32-p4/nommu-linux/kernel/linux-6.12/arch/riscv/kernel/compat_vdso/compat_vdso.so.dbg sind verschieden.
+Binärdateien /tmp/tmp.P2x4nB14Yo/linux-6.12/arch/riscv/kernel/compat_vdso/compat_vdso.so und /home/mammut/C_programs/native_linux_esp32-p4/nommu-linux/kernel/linux-6.12/arch/riscv/kernel/compat_vdso/compat_vdso.so sind verschieden.
+Binärdateien /tmp/tmp.P2x4nB14Yo/linux-6.12/arch/riscv/kernel/compat_vdso/compat_vdso.so.dbg und /home/mammut/C_programs/native_linux_esp32-p4/nommu-linux/kernel/linux-6.12/arch/riscv/kernel/compat_vdso/compat_vdso.so.dbg sind verschieden.
 diff -ruN a/arch/riscv/kernel/entry.S b/arch/riscv/kernel/entry.S
 --- a/arch/riscv/kernel/entry.S
 +++ b/arch/riscv/kernel/entry.S
@@ -799,8 +799,8 @@ diff -ruN a/arch/riscv/kernel/traps.c b/arch/riscv/kernel/traps.c
  
  		if (handle_misaligned_store(regs))
  			do_trap_error(regs, SIGBUS, BUS_ADRALN, regs->epc,
-Binärdateien /tmp/tmp.guiad2Bj7B/linux-6.12/arch/riscv/kernel/vdso/vdso.so und /home/mammut/C_programs/native_linux_esp32-p4/nommu-linux/kernel/linux-6.12/arch/riscv/kernel/vdso/vdso.so sind verschieden.
-Binärdateien /tmp/tmp.guiad2Bj7B/linux-6.12/arch/riscv/kernel/vdso/vdso.so.dbg und /home/mammut/C_programs/native_linux_esp32-p4/nommu-linux/kernel/linux-6.12/arch/riscv/kernel/vdso/vdso.so.dbg sind verschieden.
+Binärdateien /tmp/tmp.P2x4nB14Yo/linux-6.12/arch/riscv/kernel/vdso/vdso.so und /home/mammut/C_programs/native_linux_esp32-p4/nommu-linux/kernel/linux-6.12/arch/riscv/kernel/vdso/vdso.so sind verschieden.
+Binärdateien /tmp/tmp.P2x4nB14Yo/linux-6.12/arch/riscv/kernel/vdso/vdso.so.dbg und /home/mammut/C_programs/native_linux_esp32-p4/nommu-linux/kernel/linux-6.12/arch/riscv/kernel/vdso/vdso.so.dbg sind verschieden.
 diff -ruN a/arch/riscv/mm/esp32p4-dma.c b/arch/riscv/mm/esp32p4-dma.c
 --- a/arch/riscv/mm/esp32p4-dma.c
 +++ b/arch/riscv/mm/esp32p4-dma.c
@@ -958,8 +958,8 @@ diff -ruN a/arch/riscv/mm/Makefile b/arch/riscv/mm/Makefile
  obj-$(CONFIG_RISCV_DMA_NONCOHERENT) += dma-noncoherent.o
  obj-$(CONFIG_RISCV_NONSTANDARD_CACHE_OPS) += cache-ops.o
 +obj-$(CONFIG_ESP32P4_NONCOHERENT) += esp32p4-dma.o
-Binärdateien /tmp/tmp.guiad2Bj7B/linux-6.12/arch/riscv/purgatory/purgatory.chk und /home/mammut/C_programs/native_linux_esp32-p4/nommu-linux/kernel/linux-6.12/arch/riscv/purgatory/purgatory.chk sind verschieden.
-Binärdateien /tmp/tmp.guiad2Bj7B/linux-6.12/arch/riscv/purgatory/purgatory.ro und /home/mammut/C_programs/native_linux_esp32-p4/nommu-linux/kernel/linux-6.12/arch/riscv/purgatory/purgatory.ro sind verschieden.
+Binärdateien /tmp/tmp.P2x4nB14Yo/linux-6.12/arch/riscv/purgatory/purgatory.chk und /home/mammut/C_programs/native_linux_esp32-p4/nommu-linux/kernel/linux-6.12/arch/riscv/purgatory/purgatory.chk sind verschieden.
+Binärdateien /tmp/tmp.P2x4nB14Yo/linux-6.12/arch/riscv/purgatory/purgatory.ro und /home/mammut/C_programs/native_linux_esp32-p4/nommu-linux/kernel/linux-6.12/arch/riscv/purgatory/purgatory.ro sind verschieden.
 diff -ruN a/drivers/char/mem.c b/drivers/char/mem.c
 --- a/drivers/char/mem.c
 +++ b/drivers/char/mem.c
@@ -11737,7 +11737,7 @@ diff -ruN a/drivers/tty/serial/esp32_uart.c b/drivers/tty/serial/esp32_uart.c
 diff -ruN a/drivers/tty/serial/esp32_uart_early.c b/drivers/tty/serial/esp32_uart_early.c
 --- a/drivers/tty/serial/esp32_uart_early.c
 +++ b/drivers/tty/serial/esp32_uart_early.c
-@@ -0,0 +1,166 @@
+@@ -0,0 +1,183 @@
 +// SPDX-License-Identifier: GPL-2.0
 +/*
 + * Earlycon (polled, TX-only) driver for the Espressif ESP32 UART, as found on
@@ -11831,12 +11831,22 @@ diff -ruN a/drivers/tty/serial/esp32_uart_early.c b/drivers/tty/serial/esp32_uar
 + * NOTE: if no USB host is attached (or it is not draining the port), DATA_FREE
 + * may never assert. The wait is therefore bounded by a spin counter so a
 + * missing host degrades to dropped characters instead of a boot hang.
++ *
++ * Cold-start lesson (2026-12-27): the bound alone is not enough. With
++ * keep_bootcon + ignore_loglevel the boot log is tens of kilobytes, and a
++ * 2,000,000-iteration spin PER CHARACTER turned "no terminal attached" into a
++ * boot that takes hours (JTAG showed the CPU parked in esp32_usj_putc with
++ * only four lines in the printk ring). So, like the ESP-IDF console driver, we
++ * remember that the host is not draining and drop further bytes immediately,
++ * re-checking only with a single register read until DATA_FREE is seen again.
 + */
 +#define ESP32_USJ_EP1_REG		0x00
 +#define ESP32_USJ_EP1_CONF_REG		0x04
 +#define ESP32_USJ_WR_DONE		BIT(0)
 +#define ESP32_USJ_IN_EP_DATA_FREE	BIT(1)
-+#define ESP32_USJ_SPIN			2000000u
++#define ESP32_USJ_SPIN			100000u	/* ~10 ms: a draining host frees the FIFO within one USB poll (1 ms) */
++
++static bool esp32_usj_host_stalled;	/* host not draining: drop bytes without waiting */
 +
 +/* Bring-up marker: raw byte to the USJ FIFO at a fixed address, independent of
 + * port->membase, to trace earlycon setup on the ESP32-P4. */
@@ -11848,7 +11858,7 @@ diff -ruN a/drivers/tty/serial/esp32_uart_early.c b/drivers/tty/serial/esp32_uar
 +
 +	while (!(*conf & 0x2))
 +		if (!--spin)
-+			break;
++			return;		/* no host draining -> drop marker */
 +	*ep1 = (unsigned char)c;
 +	*conf = 0x1;
 +}
@@ -11859,12 +11869,19 @@ diff -ruN a/drivers/tty/serial/esp32_uart_early.c b/drivers/tty/serial/esp32_uar
 +	unsigned int spin = ESP32_USJ_SPIN;
 +
 +	/* Wait (bounded) until the previous byte/flush has freed the FIFO. */
-+	while (!(readl(base + ESP32_USJ_EP1_CONF_REG) &
-+		 ESP32_USJ_IN_EP_DATA_FREE)) {
-+		if (!--spin)
-+			return;		/* no host draining -> drop byte */
-+		cpu_relax();
++	if (!(readl(base + ESP32_USJ_EP1_CONF_REG) & ESP32_USJ_IN_EP_DATA_FREE)) {
++		if (esp32_usj_host_stalled)
++			return;		/* host known not to drain -> drop at once */
++		while (!(readl(base + ESP32_USJ_EP1_CONF_REG) &
++			 ESP32_USJ_IN_EP_DATA_FREE)) {
++			if (!--spin) {
++				esp32_usj_host_stalled = true;
++				return;	/* no host draining -> drop byte */
++			}
++			cpu_relax();
++		}
 +	}
++	esp32_usj_host_stalled = false;
 +
 +	writel(c, base + ESP32_USJ_EP1_REG);
 +	/* Flush this byte to the host. */
@@ -11907,7 +11924,7 @@ diff -ruN a/drivers/tty/serial/esp32_uart_early.c b/drivers/tty/serial/esp32_uar
 diff -ruN a/drivers/tty/serial/esp32_usj_serial.c b/drivers/tty/serial/esp32_usj_serial.c
 --- a/drivers/tty/serial/esp32_usj_serial.c
 +++ b/drivers/tty/serial/esp32_usj_serial.c
-@@ -0,0 +1,326 @@
+@@ -0,0 +1,337 @@
 +// SPDX-License-Identifier: GPL-2.0
 +/*
 + * Full console + TTY driver for the ESP32-P4 built-in USB-Serial-JTAG.
@@ -11964,6 +11981,10 @@ diff -ruN a/drivers/tty/serial/esp32_usj_serial.c b/drivers/tty/serial/esp32_usj
 + */
 +#define USJ_TX_SPIN		20000
 +
++/* Host-not-draining latch (see esp32_uart_early.c, cold-start lesson): once a
++ * spin timed out, drop bytes immediately until DATA_FREE is seen set again. */
++static bool usj_host_stalled;
++
 +#define ESP32_USJ_NR		1
 +
 +static struct uart_port esp32_usj_port;
@@ -11972,9 +11993,16 @@ diff -ruN a/drivers/tty/serial/esp32_usj_serial.c b/drivers/tty/serial/esp32_usj
 +{
 +	unsigned int spin = USJ_TX_SPIN;
 +
-+	while (!(readl(port->membase + USJ_EP1_CONF) & USJ_IN_EP_DATA_FREE))
-+		if (!--spin)
-+			return;
++	if (!(readl(port->membase + USJ_EP1_CONF) & USJ_IN_EP_DATA_FREE)) {
++		if (usj_host_stalled)
++			return;		/* host known not to drain -> drop at once */
++		while (!(readl(port->membase + USJ_EP1_CONF) & USJ_IN_EP_DATA_FREE))
++			if (!--spin) {
++				usj_host_stalled = true;
++				return;
++			}
++	}
++	usj_host_stalled = false;
 +	writel(c, port->membase + USJ_EP1);
 +	writel(USJ_WR_DONE, port->membase + USJ_EP1_CONF);
 +}
@@ -12300,7 +12328,7 @@ diff -ruN a/drivers/tty/serial/Makefile b/drivers/tty/serial/Makefile
  obj-$(CONFIG_KGDB_SERIAL_CONSOLE) += kgdboc.o
  obj-$(CONFIG_SERIAL_NUVOTON_MA35D1) += ma35d1_serial.o
 +obj-$(CONFIG_SERIAL_ESP32_USJ)		+= esp32_usj_serial.o
-Binärdateien /tmp/tmp.guiad2Bj7B/linux-6.12/drivers/tty/vt/conmakehash und /home/mammut/C_programs/native_linux_esp32-p4/nommu-linux/kernel/linux-6.12/drivers/tty/vt/conmakehash sind verschieden.
+Binärdateien /tmp/tmp.P2x4nB14Yo/linux-6.12/drivers/tty/vt/conmakehash und /home/mammut/C_programs/native_linux_esp32-p4/nommu-linux/kernel/linux-6.12/drivers/tty/vt/conmakehash sind verschieden.
 diff -ruN a/drivers/tty/vt/consolemap_deftbl.c b/drivers/tty/vt/consolemap_deftbl.c
 --- a/drivers/tty/vt/consolemap_deftbl.c
 +++ b/drivers/tty/vt/consolemap_deftbl.c
@@ -16231,5 +16259,5 @@ diff -ruN a/lib/crc32table.h b/lib/crc32table.h
 +tole(0xe54c35a1L), tole(0xac704886L), tole(0x7734cfefL), tole(0x3e08b2c8L), 
 +tole(0xc451b7ccL), tole(0x8d6dcaebL), tole(0x56294d82L), tole(0x1f1530a5L)},
 +};
-Binärdateien /tmp/tmp.guiad2Bj7B/linux-6.12/lib/gen_crc32table und /home/mammut/C_programs/native_linux_esp32-p4/nommu-linux/kernel/linux-6.12/lib/gen_crc32table sind verschieden.
-Binärdateien /tmp/tmp.guiad2Bj7B/linux-6.12/usr/initramfs_inc_data und /home/mammut/C_programs/native_linux_esp32-p4/nommu-linux/kernel/linux-6.12/usr/initramfs_inc_data sind verschieden.
+Binärdateien /tmp/tmp.P2x4nB14Yo/linux-6.12/lib/gen_crc32table und /home/mammut/C_programs/native_linux_esp32-p4/nommu-linux/kernel/linux-6.12/lib/gen_crc32table sind verschieden.
+Binärdateien /tmp/tmp.P2x4nB14Yo/linux-6.12/usr/initramfs_inc_data und /home/mammut/C_programs/native_linux_esp32-p4/nommu-linux/kernel/linux-6.12/usr/initramfs_inc_data sind verschieden.
