@@ -55,6 +55,14 @@ say "Image built"
 step "4/5 device tree blob  (target: $([ "$SD_BUILD" = 1 ] && echo microSD || echo C6))"
 dtc -I dts -O dtb -o "$DTB" "$DTSRC" >>"$BUILDLOG" 2>&1 || fail "dtb"
 say "dtb built from $DTSRC -> $DTB"
+# Also build the Waveshare ESP32-P4-WIFI6-Touch-LCD-7B DTB (EK79007 panel); the
+# kernel Image is the same, only this DTB differs. Flash it with
+# ./flash-all.sh --board waveshare7b
+if [ "$SD_BUILD" != "1" ]; then
+  ./tools/make-waveshare-dts.sh >>"$BUILDLOG" 2>&1 || fail "waveshare dts"
+  dtc -I dts -O dtb -o dts/esp32p4-waveshare7b.dtb dts/esp32p4-waveshare7b.dts >>"$BUILDLOG" 2>&1 || fail "waveshare dtb"
+  say "dtb built: dts/esp32p4-waveshare7b.dtb (Waveshare 7B, EK79007)"
+fi
 
 step "5/5 boot shim (ESP-IDF)  [$SHIM_SDFLAG]"
 if [ -f "$HOME/esp/esp-idf/export.sh" ]; then

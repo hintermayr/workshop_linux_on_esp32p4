@@ -7,27 +7,41 @@
 #   ./flash-all.sh [PORT] [--romfs]     # PORT defaults to /dev/ttyACM0
 #   ./flash-all.sh --kernel-only [PORT] # just kernel+dtb (shim unchanged)
 #
-#   --romfs        also flash the read-only flash-romfs at 0x720000
-#   --kernel-only  faster iteration: write only Image (0x110000) + dtb (0x710000)
+#   --romfs             also flash the read-only flash-romfs at 0x720000
+#   --kernel-only       faster iteration: write only Image (0x110000) + dtb (0x710000)
+#   --board guition     Guition JC1060P470C, JD9165 panel (default)
+#   --board waveshare7b Waveshare ESP32-P4-WIFI6-Touch-LCD-7B, EK79007 panel
+#
+# The kernel Image is identical for both boards; only the small DTB differs
+# (it carries the DSI node's compatible, which selects the panel in the driver).
 set -u
 
 cd "$(dirname "$0")" || exit 1          # nommu-linux/
 PORT=/dev/ttyACM0
 ROMFS=0
 KONLY=0
-for a in "$@"; do
-  case "$a" in
+BOARD=guition
+while [ $# -gt 0 ]; do
+  case "$1" in
     --romfs)        ROMFS=1 ;;
     --kernel-only)  KONLY=1 ;;
-    /dev/*)         PORT=$a ;;
-    *) echo "unknown arg: $a" >&2; exit 2 ;;
+    --board)        shift; BOARD=${1:-} ;;
+    --board=*)      BOARD=${1#*=} ;;
+    /dev/*)         PORT=$1 ;;
+    *) echo "unknown arg: $1" >&2; exit 2 ;;
   esac
+  shift
 done
 
 L=loader/esp-idf-shim/build
 KIMAGE=kernel/linux-6.12/arch/riscv/boot/Image
-# SDMMC target DTB: default = C6. microSD build: SD_BUILD=1 (matches build-all.sh).
-if [ "${SD_BUILD:-0}" = "1" ]; then DTB=dts/esp32p4-boot-sd.dtb; else DTB=dts/esp32p4-boot.dtb; fi
+# Board selects the DTB (same Image for all).  microSD build: SD_BUILD=1.
+case "$BOARD" in
+  guition)      if [ "${SD_BUILD:-0}" = "1" ]; then DTB=dts/esp32p4-boot-sd.dtb; else DTB=dts/esp32p4-boot.dtb; fi ;;
+  waveshare7b)  DTB=dts/esp32p4-waveshare7b.dtb ;;
+  *) echo "unknown board: $BOARD (use guition or waveshare7b)" >&2; exit 2 ;;
+esac
+echo "board: $BOARD  dtb: $DTB"
 ROMIMG=flash-romfs/flash-rootfs.romfs
 
 need() { [ -f "$1" ] || { echo "missing artifact: $1 (run ./build-all.sh first)" >&2; exit 1; }; }
